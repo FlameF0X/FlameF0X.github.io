@@ -1,0 +1,1649 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NanoSR Selective Restoration Workspace</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, sans-serif;
+      background: #111318;
+      color: #f1f1f1;
+    }
+
+    button, input, select {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid #393d47;
+      background: #252934;
+      color: #eee;
+      border-radius: 7px;
+      padding: 9px 13px;
+    }
+
+    button:hover {
+      background: #343a48;
+    }
+
+    button:disabled {
+      opacity: .4;
+      cursor: not-allowed;
+    }
+
+    button.active {
+      background: #405b91;
+      border-color: #668bd2;
+    }
+
+    input, select {
+      color: #eee;
+      background: #20232b;
+      border: 1px solid #393d47;
+      border-radius: 7px;
+      padding: 9px;
+      min-width: 0;
+    }
+
+    input[type="range"] {
+      padding: 0;
+      accent-color: #81a8f4;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      min-height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 20px;
+      border-bottom: 1px solid #30333c;
+      background: #191c23;
+    }
+
+    header h1 {
+      font-size: 17px;
+      margin: 0;
+      font-weight: 650;
+    }
+
+    .status {
+      color: #aab0bd;
+      font-size: 12px;
+    }
+
+    .main {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      flex: 1;
+      min-height: 0;
+    }
+
+    .sidebar {
+      background: #191c23;
+      border-right: 1px solid #30333c;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow-y: auto;
+    }
+
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .section-title {
+      color: #aeb5c3;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 12px;
+      color: #c0c5d0;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 7px;
+    }
+
+    .button-row > button {
+      flex: 1;
+    }
+
+    .tool-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .tool-grid button {
+      min-height: 39px;
+    }
+
+    .range-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #c0c5d0;
+    }
+
+    .hint {
+      color: #8d95a5;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .workspace {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background: #101217;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 11px 14px;
+      border-bottom: 1px solid #30333c;
+      background: #191c23;
+    }
+
+    .toolbar .spacer {
+      flex: 1;
+    }
+
+    .toolbar button {
+      padding: 7px 11px;
+      font-size: 12px;
+    }
+
+    .canvas-wrap {
+      flex: 1;
+      min-height: 400px;
+      position: relative;
+      overflow: hidden;
+      background-color: #0c0e12;
+      background-image:
+        linear-gradient(45deg, #171a20 25%, transparent 25%),
+        linear-gradient(-45deg, #171a20 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #171a20 75%),
+        linear-gradient(-45deg, transparent 75%, #171a20 75%);
+      background-size: 24px 24px;
+      background-position:
+        0 0, 0 12px, 12px -12px, -12px 0;
+    }
+
+    #editorCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .empty-state {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+      color: #777f8e;
+      padding: 30px;
+    }
+
+    .empty-state strong {
+      display: block;
+      font-size: 18px;
+      color: #aab1bf;
+      margin-bottom: 8px;
+    }
+
+    .bottom-bar {
+      min-height: 38px;
+      padding: 9px 14px;
+      border-top: 1px solid #30333c;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: #969eac;
+      font-size: 11px;
+      background: #191c23;
+    }
+
+    .danger {
+      border-color: #754343;
+      background: #382323;
+    }
+
+    .primary {
+      background: #385b99;
+      border-color: #5479bb;
+    }
+
+    .primary:hover {
+      background: #466eae;
+    }
+
+    #fileInput {
+      display: none;
+    }
+
+    @media (max-width: 760px) {
+      .main {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto minmax(400px, 1fr);
+      }
+
+      .sidebar {
+        border-right: 0;
+        border-bottom: 1px solid #30333c;
+        max-height: 45vh;
+      }
+
+      header {
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+<div class="app">
+
+  <header>
+    <h1>NanoSR · Selective Restoration</h1>
+    <div class="status" id="status">No image loaded</div>
+  </header>
+
+  <div class="main">
+
+    <aside class="sidebar">
+
+      <section class="section">
+        <div class="section-title">Image</div>
+
+        <button class="primary" id="uploadBtn">
+          Upload image
+        </button>
+
+        <input id="fileInput" type="file" accept="image/*" />
+
+        <div class="hint" id="imageInfo">
+          Load an image to begin.
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title">Enhancement</div>
+
+        <div class="field">
+          <label for="modelSelect">Model</label>
+          <select id="modelSelect">
+            <option value="NanoSR-6x">NanoSR-6x (6x super-resolution)</option>
+            <option value="Nano-RestoreNet">Nano-RestoreNet</option>
+            <option value="Nano-RestoreNet-2">Nano-RestoreNet-2</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="taskInput">Task value</label>
+          <input
+            id="taskInput"
+            type="text"
+            value="restore"
+            placeholder="Enter the task value used by your existing app"
+          />
+        </div>
+
+        <button class="primary" id="processBtn" disabled>
+          Run enhancement
+        </button>
+
+        <div class="hint">
+          The original image is sent to the existing API. The mask is never uploaded.
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title">Mask tools</div>
+
+        <div class="tool-grid">
+          <button id="brushBtn" class="active">Brush</button>
+          <button id="eraserBtn">Eraser</button>
+          <button id="undoBtn" disabled>Undo</button>
+          <button id="redoBtn" disabled>Redo</button>
+        </div>
+
+        <div class="field">
+          <div class="range-row">
+            <label for="brushSize">Brush size</label>
+            <span id="brushSizeValue">40 px</span>
+          </div>
+          <input
+            id="brushSize"
+            type="range"
+            min="1"
+            max="500"
+            value="40"
+          />
+        </div>
+
+        <div class="field">
+          <div class="range-row">
+            <label for="feather">Feather</label>
+            <span id="featherValue">0 px</span>
+          </div>
+          <input
+            id="feather"
+            type="range"
+            min="0"
+            max="100"
+            value="0"
+          />
+        </div>
+
+        <div class="button-row">
+          <button id="invertBtn">Invert mask</button>
+          <button id="clearMaskBtn" class="danger">Clear mask</button>
+        </div>
+
+        <label class="hint">
+          White protects the original. Black allows enhancement through.
+          The overlay is only a visual guide.
+        </label>
+      </section>
+
+      <section class="section">
+        <div class="section-title">Mask display</div>
+
+        <label class="hint">
+          <input type="checkbox" id="showMask" checked />
+          Show mask overlay
+        </label>
+
+        <div class="field">
+          <label for="overlayOpacity">Overlay opacity</label>
+          <input
+            id="overlayOpacity"
+            type="range"
+            min="5"
+            max="85"
+            value="35"
+          />
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title">Export</div>
+
+        <button class="primary" id="exportBtn" disabled>
+          Export final PNG
+        </button>
+
+        <button id="exportMaskBtn" disabled>
+          Export mask PNG
+        </button>
+
+        <div class="hint">
+          Export final PNG composites the original and enhanced images using
+          your negative mask.
+        </div>
+      </section>
+
+    </aside>
+
+    <main class="workspace">
+
+      <div class="toolbar">
+        <button id="showOriginalBtn" class="active">Original</button>
+        <button id="showEnhancedBtn">Enhanced</button>
+        <button id="showFinalBtn">Final composite</button>
+
+        <div class="spacer"></div>
+
+        <button id="zoomOutBtn">−</button>
+        <button id="fitBtn">Fit</button>
+        <button id="zoomInBtn">+</button>
+        <button id="resetViewBtn">Reset view</button>
+      </div>
+
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="editorCanvas"></canvas>
+
+        <div class="empty-state" id="emptyState">
+          <div>
+            <strong>Your workspace is empty</strong>
+            Upload an image to start selective restoration.
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom-bar">
+        <span id="viewInfo">Zoom: 100%</span>
+        <span>White mask = preserve original · Black mask = enhanced result</span>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script type="module">
+  import { Client } from
+    "https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js";
+
+  // ---------------------------------------------------------
+  // CONFIGURATION
+  // ---------------------------------------------------------
+
+  const SPACE_ID = "FlameF0X/NanoSR-6x";
+  const API_NAME = "/process_image";
+
+  // Keep these model values identical to the values accepted
+  // by the existing Gradio endpoint.
+  const MODEL_OPTIONS = [
+    "NanoSR-6x",
+    "Nano-RestoreNet",
+    "Nano-RestoreNet-2"
+  ];
+
+  // ---------------------------------------------------------
+  // ELEMENTS
+  // ---------------------------------------------------------
+
+  const $ = (id) => document.getElementById(id);
+
+  const canvas = $("editorCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const canvasWrap = $("canvasWrap");
+
+  const uploadBtn = $("uploadBtn");
+  const fileInput = $("fileInput");
+  const processBtn = $("processBtn");
+
+  const brushBtn = $("brushBtn");
+  const eraserBtn = $("eraserBtn");
+  const undoBtn = $("undoBtn");
+  const redoBtn = $("redoBtn");
+
+  const brushSize = $("brushSize");
+  const feather = $("feather");
+
+  const showMask = $("showMask");
+  const overlayOpacity = $("overlayOpacity");
+
+  const exportBtn = $("exportBtn");
+  const exportMaskBtn = $("exportMaskBtn");
+
+  const emptyState = $("emptyState");
+
+  // ---------------------------------------------------------
+  // STATE
+  // ---------------------------------------------------------
+
+  let client = null;
+
+  let sourceFile = null;
+  let originalImage = null;
+  let enhancedImage = null;
+
+  let maskCanvas = null;
+  let maskCtx = null;
+
+  let previewMode = "original";
+  let activeTool = "brush";
+
+  let zoom = 1;
+  let offsetX = 0;
+  let offsetY = 0;
+  let fitScale = 1;
+
+  let isDrawing = false;
+  let isPanning = false;
+  let lastPoint = null;
+  let currentStroke = null;
+
+  let strokes = [];
+  let redoStack = [];
+
+  let deviceScale = window.devicePixelRatio || 1;
+
+  let pointerPosition = null;
+
+  let spacePressed = false;
+
+  // ---------------------------------------------------------
+  // GENERAL HELPERS
+  // ---------------------------------------------------------
+
+  function setStatus(message) {
+    $("status").textContent = message;
+  }
+
+  function updateImageInfo() {
+    if (!originalImage) {
+      $("imageInfo").textContent = "Load an image to begin.";
+      return;
+    }
+
+    $("imageInfo").textContent =
+      `${originalImage.naturalWidth} × ${originalImage.naturalHeight} px`;
+  }
+
+  function updateHistoryButtons() {
+    undoBtn.disabled = strokes.length === 0;
+    redoBtn.disabled = redoStack.length === 0;
+  }
+
+  function updateExportButtons() {
+    exportBtn.disabled = !originalImage || !enhancedImage;
+    exportMaskBtn.disabled = !maskCanvas;
+  }
+
+  function updateBrushLabels() {
+    $("brushSizeValue").textContent =
+      `${brushSize.value} px`;
+
+    $("featherValue").textContent =
+      `${feather.value} px`;
+  }
+
+  function loadImage(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(
+        new Error("Could not load the image.")
+      );
+
+      img.src = src;
+    });
+  }
+
+  function getImageUrl(fileData) {
+    if (typeof fileData === "string") {
+      return fileData;
+    }
+
+    if (fileData && typeof fileData === "object") {
+      if (fileData.url) return fileData.url;
+      if (fileData.path) return fileData.path;
+      if (fileData.src) return fileData.src;
+    }
+
+    return null;
+  }
+
+  function downloadCanvas(targetCanvas, filename) {
+    targetCanvas.toBlob((blob) => {
+      if (!blob) {
+        alert("Could not export this image.");
+        return;
+      }
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = filename;
+      link.click();
+
+      URL.revokeObjectURL(url);
+    }, "image/png");
+  }
+
+  // ---------------------------------------------------------
+  // CANVAS SETUP
+  // ---------------------------------------------------------
+
+  function resizeDisplayCanvas() {
+    const rect = canvasWrap.getBoundingClientRect();
+
+    deviceScale = window.devicePixelRatio || 1;
+
+    canvas.width = Math.max(1, Math.round(rect.width * deviceScale));
+    canvas.height = Math.max(1, Math.round(rect.height * deviceScale));
+
+    canvas.style.width = `${rect.width}px`;
+    canvas.style.height = `${rect.height}px`;
+
+    render();
+  }
+
+  function createMask(width, height) {
+    maskCanvas = document.createElement("canvas");
+    maskCanvas.width = width;
+    maskCanvas.height = height;
+
+    maskCtx = maskCanvas.getContext("2d", {
+      willReadFrequently: true
+    });
+
+    // Black means use enhanced result.
+    maskCtx.fillStyle = "black";
+    maskCtx.fillRect(0, 0, width, height);
+
+    strokes = [];
+    redoStack = [];
+
+    updateHistoryButtons();
+    updateExportButtons();
+  }
+
+  function calculateFit() {
+    if (!originalImage) return;
+
+    const rect = canvasWrap.getBoundingClientRect();
+
+    const imageWidth = originalImage.naturalWidth;
+    const imageHeight = originalImage.naturalHeight;
+
+    fitScale = Math.min(
+      (rect.width - 50) / imageWidth,
+      (rect.height - 50) / imageHeight
+    );
+
+    zoom = 1;
+
+    offsetX =
+      (rect.width - imageWidth * fitScale) / 2;
+
+    offsetY =
+      (rect.height - imageHeight * fitScale) / 2;
+
+    render();
+  }
+
+  function getCurrentImage() {
+    if (previewMode === "enhanced" && enhancedImage) {
+      return enhancedImage;
+    }
+
+    if (previewMode === "final" && enhancedImage) {
+      return getCompositeCanvas();
+    }
+
+    return originalImage;
+  }
+
+  function getTransformScale() {
+    return fitScale * zoom;
+  }
+
+  function screenToImage(x, y) {
+    const scale = getTransformScale();
+
+    return {
+      x: (x - offsetX) / scale,
+      y: (y - offsetY) / scale
+    };
+  }
+
+  function imageToScreen(x, y) {
+    const scale = getTransformScale();
+
+    return {
+      x: offsetX + x * scale,
+      y: offsetY + y * scale
+    };
+  }
+
+  // ---------------------------------------------------------
+  // MASK RENDERING AND HISTORY
+  // ---------------------------------------------------------
+
+  function redrawMaskFromStrokes() {
+    if (!maskCanvas || !maskCtx) return;
+
+    maskCtx.clearRect(
+      0, 0,
+      maskCanvas.width,
+      maskCanvas.height
+    );
+
+    maskCtx.fillStyle = "black";
+    maskCtx.fillRect(
+      0, 0,
+      maskCanvas.width,
+      maskCanvas.height
+    );
+
+    for (const stroke of strokes) {
+      if (!stroke.points.length) continue;
+
+      maskCtx.beginPath();
+      maskCtx.lineCap = "round";
+      maskCtx.lineJoin = "round";
+      maskCtx.lineWidth = stroke.size;
+
+      maskCtx.strokeStyle =
+        stroke.tool === "eraser" ? "black" : "white";
+
+      maskCtx.fillStyle = maskCtx.strokeStyle;
+
+      const first = stroke.points[0];
+
+      maskCtx.moveTo(first.x, first.y);
+
+      if (stroke.points.length === 1) {
+        maskCtx.arc(
+          first.x,
+          first.y,
+          stroke.size / 2,
+          0,
+          Math.PI * 2
+        );
+
+        maskCtx.fill();
+      } else {
+        for (let i = 1; i < stroke.points.length; i++) {
+          const point = stroke.points[i];
+          maskCtx.lineTo(point.x, point.y);
+        }
+
+        maskCtx.stroke();
+      }
+    }
+
+    render();
+  }
+
+  function addStrokePoint(point) {
+    if (!currentStroke) return;
+
+    const previous =
+      currentStroke.points[currentStroke.points.length - 1];
+
+    if (previous) {
+      const dx = point.x - previous.x;
+      const dy = point.y - previous.y;
+
+      // Avoid excessive duplicate points.
+      if (Math.hypot(dx, dy) < 0.5) return;
+    }
+
+    currentStroke.points.push(point);
+
+    const stroke = currentStroke;
+
+    maskCtx.beginPath();
+    maskCtx.lineCap = "round";
+    maskCtx.lineJoin = "round";
+    maskCtx.lineWidth = stroke.size;
+
+    maskCtx.strokeStyle =
+      stroke.tool === "eraser" ? "black" : "white";
+
+    maskCtx.fillStyle = maskCtx.strokeStyle;
+
+    if (stroke.points.length === 1) {
+      maskCtx.arc(
+        point.x,
+        point.y,
+        stroke.size / 2,
+        0,
+        Math.PI * 2
+      );
+
+      maskCtx.fill();
+    } else {
+      const previousPoint =
+        stroke.points[stroke.points.length - 2];
+
+      maskCtx.moveTo(previousPoint.x, previousPoint.y);
+      maskCtx.lineTo(point.x, point.y);
+      maskCtx.stroke();
+    }
+
+    render();
+  }
+
+  function undo() {
+    if (!strokes.length) return;
+
+    redoStack.push(strokes.pop());
+
+    redrawMaskFromStrokes();
+    updateHistoryButtons();
+  }
+
+  function redo() {
+    if (!redoStack.length) return;
+
+    strokes.push(redoStack.pop());
+
+    redrawMaskFromStrokes();
+    updateHistoryButtons();
+  }
+
+  function clearMask() {
+    if (!maskCanvas) return;
+
+    strokes = [];
+    redoStack = [];
+
+    redrawMaskFromStrokes();
+    updateHistoryButtons();
+  }
+
+  function invertMask() {
+    if (!maskCanvas) return;
+
+    const imageData = maskCtx.getImageData(
+      0, 0,
+      maskCanvas.width,
+      maskCanvas.height
+    );
+
+    for (let i = 0; i < imageData.data.length; i += 4) {
+      const inverted = 255 - imageData.data[i];
+
+      imageData.data[i] = inverted;
+      imageData.data[i + 1] = inverted;
+      imageData.data[i + 2] = inverted;
+      imageData.data[i + 3] = 255;
+    }
+
+    maskCtx.putImageData(imageData, 0, 0);
+
+    // Inversion is stored as a direct mask state.
+    // Clear stroke history so it cannot be accidentally replayed.
+    strokes = [];
+    redoStack = [];
+
+    updateHistoryButtons();
+    render();
+  }
+
+  // ---------------------------------------------------------
+  // COMPOSITING
+  // ---------------------------------------------------------
+
+  function getCompositeCanvas() {
+    if (!originalImage || !enhancedImage || !maskCanvas) {
+      return null;
+    }
+
+    const width = enhancedImage.naturalWidth;
+    const height = enhancedImage.naturalHeight;
+
+    const result = document.createElement("canvas");
+    result.width = width;
+    result.height = height;
+
+    const resultCtx = result.getContext("2d", {
+      willReadFrequently: true
+    });
+
+    // Original baseline, resized to the enhanced dimensions.
+    const baseCanvas = document.createElement("canvas");
+    baseCanvas.width = width;
+    baseCanvas.height = height;
+
+    const baseCtx = baseCanvas.getContext("2d", {
+      willReadFrequently: true
+    });
+
+    baseCtx.imageSmoothingEnabled = true;
+    baseCtx.imageSmoothingQuality = "high";
+
+    baseCtx.drawImage(
+      originalImage,
+      0, 0,
+      width, height
+    );
+
+    // Resize the negative mask to match the enhanced image.
+    const resizedMask = document.createElement("canvas");
+    resizedMask.width = width;
+    resizedMask.height = height;
+
+    const resizedMaskCtx = resizedMask.getContext("2d", {
+      willReadFrequently: true
+    });
+
+    resizedMaskCtx.imageSmoothingEnabled = true;
+    resizedMaskCtx.imageSmoothingQuality = "high";
+
+    resizedMaskCtx.drawImage(
+      maskCanvas,
+      0, 0,
+      width, height
+    );
+
+    // Apply feathering to the mask, not the image.
+    const featherAmount = Number(feather.value);
+
+    let finalMask = resizedMask;
+
+    if (featherAmount > 0) {
+      const blurredMask = document.createElement("canvas");
+      blurredMask.width = width;
+      blurredMask.height = height;
+
+      const blurredCtx = blurredMask.getContext("2d");
+
+      blurredCtx.filter = `blur(${featherAmount *
+        (width / originalImage.naturalWidth)}px)`;
+
+      blurredCtx.drawImage(resizedMask, 0, 0);
+
+      blurredCtx.filter = "none";
+
+      finalMask = blurredMask;
+    }
+
+    const enhancedCtx = document.createElement("canvas");
+    enhancedCtx.width = width;
+    enhancedCtx.height = height;
+
+    const enhancedDrawCtx = enhancedCtx.getContext("2d", {
+      willReadFrequently: true
+    });
+
+    enhancedDrawCtx.drawImage(enhancedImage, 0, 0);
+
+    const enhancedData = enhancedDrawCtx.getImageData(
+      0, 0, width, height
+    );
+
+    const baseData = baseCtx.getImageData(
+      0, 0, width, height
+    );
+
+    const maskData = finalMask
+      .getContext("2d", { willReadFrequently: true })
+      .getImageData(0, 0, width, height);
+
+    const output = resultCtx.createImageData(width, height);
+
+    for (let i = 0; i < output.data.length; i += 4) {
+      // White = preserve original.
+      const m = maskData.data[i] / 255;
+
+      for (let c = 0; c < 3; c++) {
+        output.data[i + c] =
+          enhancedData.data[i + c] * (1 - m) +
+          baseData.data[i + c] * m;
+      }
+
+      output.data[i + 3] = 255;
+    }
+
+    resultCtx.putImageData(output, 0, 0);
+
+    return result;
+  }
+
+  // ---------------------------------------------------------
+  // DISPLAY
+  // ---------------------------------------------------------
+
+  function render() {
+    if (!canvas || !ctx) return;
+
+    const rect = canvasWrap.getBoundingClientRect();
+
+    ctx.setTransform(
+      deviceScale, 0,
+      0, deviceScale,
+      0, 0
+    );
+
+    ctx.clearRect(0, 0, rect.width, rect.height);
+
+    if (!originalImage) {
+      emptyState.style.display = "flex";
+      return;
+    }
+
+    emptyState.style.display = "none";
+
+    const scale = getTransformScale();
+
+    const image = getCurrentImage();
+
+    if (!image) return;
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+
+    ctx.drawImage(
+      image,
+      offsetX,
+      offsetY,
+      image.naturalWidth * scale,
+      image.naturalHeight * scale
+    );
+
+    // Display the negative mask as a translucent white overlay.
+    if (showMask.checked && maskCanvas) {
+      ctx.save();
+
+      ctx.globalAlpha =
+        Number(overlayOpacity.value) / 100;
+
+      ctx.globalCompositeOperation = "screen";
+
+      ctx.drawImage(
+        maskCanvas,
+        offsetX,
+        offsetY,
+        originalImage.naturalWidth * scale,
+        originalImage.naturalHeight * scale
+      );
+
+      ctx.restore();
+    }
+
+    // Brush cursor.
+    if (pointerPosition && activeTool !== "pan") {
+      const radius =
+        Number(brushSize.value) * scale / 2;
+
+      const screenPoint = imageToScreen(
+        pointerPosition.x,
+        pointerPosition.y
+      );
+
+      ctx.save();
+
+      ctx.beginPath();
+      ctx.arc(
+        screenPoint.x,
+        screenPoint.y,
+        Math.max(2, radius),
+        0,
+        Math.PI * 2
+      );
+
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(
+        screenPoint.x,
+        screenPoint.y,
+        Math.max(1, radius),
+        0,
+        Math.PI * 2
+      );
+
+      ctx.strokeStyle = "#111";
+      ctx.lineWidth = .7;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    $("viewInfo").textContent =
+      `Zoom: ${Math.round(zoom * 100)}%`;
+  }
+
+  // ---------------------------------------------------------
+  // POINTER EVENTS
+  // ---------------------------------------------------------
+
+  function getPointerPosition(event) {
+    const rect = canvas.getBoundingClientRect();
+
+    return {
+      x: event.clientX - rect.left,
+      y: event.clientY - rect.top
+    };
+  }
+
+  canvas.addEventListener("pointerdown", (event) => {
+    if (!originalImage) return;
+
+    canvas.setPointerCapture(event.pointerId);
+
+    const position = getPointerPosition(event);
+
+    // Middle mouse, right mouse, or spacebar = pan.
+    if (
+      event.button === 1 ||
+      event.button === 2 ||
+      spacePressed
+    ) {
+      isPanning = true;
+      lastPoint = position;
+      return;
+    }
+
+    if (event.button !== 0 || !maskCanvas) return;
+
+    const imagePoint = screenToImage(
+      position.x,
+      position.y
+    );
+
+    if (
+      imagePoint.x < 0 ||
+      imagePoint.y < 0 ||
+      imagePoint.x >= maskCanvas.width ||
+      imagePoint.y >= maskCanvas.height
+    ) {
+      return;
+    }
+
+    isDrawing = true;
+
+    currentStroke = {
+      tool: activeTool,
+      size: Number(brushSize.value),
+      points: []
+    };
+
+    addStrokePoint(imagePoint);
+  });
+
+  canvas.addEventListener("pointermove", (event) => {
+    const position = getPointerPosition(event);
+
+    pointerPosition = screenToImage(
+      position.x,
+      position.y
+    );
+
+    if (isPanning && lastPoint) {
+      offsetX += position.x - lastPoint.x;
+      offsetY += position.y - lastPoint.y;
+
+      lastPoint = position;
+
+      render();
+      return;
+    }
+
+    if (isDrawing) {
+      const imagePoint = screenToImage(
+        position.x,
+        position.y
+      );
+
+      if (
+        imagePoint.x >= 0 &&
+        imagePoint.y >= 0 &&
+        imagePoint.x < maskCanvas.width &&
+        imagePoint.y < maskCanvas.height
+      ) {
+        addStrokePoint(imagePoint);
+      }
+    } else {
+      render();
+    }
+  });
+
+  function stopPointerAction() {
+    if (isDrawing && currentStroke) {
+      if (currentStroke.points.length) {
+        strokes.push(currentStroke);
+        redoStack = [];
+      }
+
+      currentStroke = null;
+
+      updateHistoryButtons();
+    }
+
+    isDrawing = false;
+    isPanning = false;
+    lastPoint = null;
+
+    render();
+  }
+
+  canvas.addEventListener("pointerup", stopPointerAction);
+  canvas.addEventListener("pointercancel", stopPointerAction);
+  canvas.addEventListener("lostpointercapture", stopPointerAction);
+
+  canvas.addEventListener("pointerleave", () => {
+    if (!isDrawing && !isPanning) {
+      pointerPosition = null;
+      render();
+    }
+  });
+
+  canvas.addEventListener("contextmenu", (event) => {
+    event.preventDefault();
+  });
+
+  // ---------------------------------------------------------
+  // ZOOM
+  // ---------------------------------------------------------
+
+  function zoomAt(factor, screenX, screenY) {
+    if (!originalImage) return;
+
+    const oldScale = getTransformScale();
+
+    const imageX = (screenX - offsetX) / oldScale;
+    const imageY = (screenY - offsetY) / oldScale;
+
+    zoom = Math.min(12, Math.max(.05, zoom * factor));
+
+    const newScale = getTransformScale();
+
+    offsetX = screenX - imageX * newScale;
+    offsetY = screenY - imageY * newScale;
+
+    render();
+  }
+
+  canvas.addEventListener("wheel", (event) => {
+    event.preventDefault();
+
+    const position = getPointerPosition(event);
+
+    zoomAt(
+      event.deltaY < 0 ? 1.12 : 1 / 1.12,
+      position.x,
+      position.y
+    );
+  }, { passive: false });
+
+  $("zoomInBtn").addEventListener("click", () => {
+    const rect = canvasWrap.getBoundingClientRect();
+
+    zoomAt(
+      1.25,
+      rect.width / 2,
+      rect.height / 2
+    );
+  });
+
+  $("zoomOutBtn").addEventListener("click", () => {
+    const rect = canvasWrap.getBoundingClientRect();
+
+    zoomAt(
+      1 / 1.25,
+      rect.width / 2,
+      rect.height / 2
+    );
+  });
+
+  $("fitBtn").addEventListener("click", calculateFit);
+
+  $("resetViewBtn").addEventListener("click", () => {
+    calculateFit();
+  });
+
+  // ---------------------------------------------------------
+  // TOOL SELECTION
+  // ---------------------------------------------------------
+
+  function selectTool(tool) {
+    activeTool = tool;
+
+    brushBtn.classList.toggle("active", tool === "brush");
+    eraserBtn.classList.toggle("active", tool === "eraser");
+
+    canvas.style.cursor =
+      tool === "pan" ? "grab" : "crosshair";
+  }
+
+  brushBtn.addEventListener("click", () => {
+    selectTool("brush");
+  });
+
+  eraserBtn.addEventListener("click", () => {
+    selectTool("eraser");
+  });
+
+  // ---------------------------------------------------------
+  // KEYBOARD
+  // ---------------------------------------------------------
+
+  window.addEventListener("keydown", (event) => {
+    if (
+      event.target instanceof HTMLInputElement ||
+      event.target instanceof HTMLSelectElement
+    ) {
+      return;
+    }
+
+    if (event.code === "Space") {
+      spacePressed = true;
+      canvas.style.cursor = "grab";
+      event.preventDefault();
+    }
+
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
+      event.preventDefault();
+
+      if (event.shiftKey) {
+        redo();
+      } else {
+        undo();
+      }
+    }
+
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "y") {
+      event.preventDefault();
+      redo();
+    }
+
+    if (event.key === "[") {
+      brushSize.value = Math.max(
+        1,
+        Number(brushSize.value) - 5
+      );
+
+      updateBrushLabels();
+      render();
+    }
+
+    if (event.key === "]") {
+      brushSize.value = Math.min(
+        500,
+        Number(brushSize.value) + 5
+      );
+
+      updateBrushLabels();
+      render();
+    }
+  });
+
+  window.addEventListener("keyup", (event) => {
+    if (event.code === "Space") {
+      spacePressed = false;
+      canvas.style.cursor = "crosshair";
+    }
+  });
+
+  // ---------------------------------------------------------
+  // UPLOAD
+  // ---------------------------------------------------------
+
+  uploadBtn.addEventListener("click", () => {
+    fileInput.click();
+  });
+
+  fileInput.addEventListener("change", async () => {
+    const file = fileInput.files?.[0];
+
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      alert("Please select an image file.");
+      return;
+    }
+
+    try {
+      setStatus("Loading image...");
+
+      const url = URL.createObjectURL(file);
+      const img = await loadImage(url);
+
+      sourceFile = file;
+      originalImage = img;
+      enhancedImage = null;
+
+      createMask(
+        img.naturalWidth,
+        img.naturalHeight
+      );
+
+      previewMode = "original";
+
+      $("showOriginalBtn").classList.add("active");
+      $("showEnhancedBtn").classList.remove("active");
+      $("showFinalBtn").classList.remove("active");
+
+      processBtn.disabled = false;
+
+      updateImageInfo();
+      updateExportButtons();
+
+      calculateFit();
+
+      setStatus("Image loaded");
+
+    } catch (error) {
+      console.error(error);
+      setStatus("Image loading failed");
+      alert(error.message);
+    }
+  });
+
+  // ---------------------------------------------------------
+  // API CONNECTION
+  // ---------------------------------------------------------
+
+  async function getClient() {
+    if (client) return client;
+
+    setStatus("Connecting to NanoSR...");
+
+    client = await Client.connect(SPACE_ID);
+
+    return client;
+  }
+
+  processBtn.addEventListener("click", async () => {
+    if (!sourceFile) return;
+
+    processBtn.disabled = true;
+
+    try {
+      setStatus("Connecting to model...");
+
+      const api = await getClient();
+
+      setStatus("Processing image...");
+
+      const model = $("modelSelect").value;
+      const task = $("taskInput").value.trim();
+
+      const result = await api.predict(API_NAME, {
+        input_img: sourceFile,
+        model_choice: model,
+        task: task
+      });
+
+      console.log("NanoSR API response:", result);
+
+      const outputData = result?.data?.[0];
+
+      if (!outputData) {
+        throw new Error(
+          "The API returned no image. Check the endpoint output."
+        );
+      }
+
+      let outputUrl = getImageUrl(outputData);
+
+      if (!outputUrl && outputData instanceof Blob) {
+        outputUrl = URL.createObjectURL(outputData);
+      }
+
+      if (!outputUrl) {
+        throw new Error(
+          "Could not identify the output image URL. Inspect the API response in the browser console."
+        );
+      }
+
+      setStatus("Loading enhanced image...");
+
+      enhancedImage = await loadImage(outputUrl);
+
+      previewMode = "enhanced";
+
+      $("showOriginalBtn").classList.remove("active");
+      $("showEnhancedBtn").classList.add("active");
+      $("showFinalBtn").classList.remove("active");
+
+      updateExportButtons();
+      render();
+
+      setStatus(
+        `Enhancement complete · ${enhancedImage.naturalWidth} × ${enhancedImage.naturalHeight}`
+      );
+
+    } catch (error) {
+      console.error(error);
+
+      setStatus("Enhancement failed");
+
+      alert(
+        "Could not process the image.\n\n" +
+        error.message +
+        "\n\nCheck the browser console for details."
+      );
+
+    } finally {
+      processBtn.disabled = false;
+    }
+  });
+
+  // ---------------------------------------------------------
+  // PREVIEW MODES
+  // ---------------------------------------------------------
+
+  function setPreview(mode) {
+    if (mode === "enhanced" && !enhancedImage) return;
+    if (mode === "final" && !enhancedImage) return;
+
+    previewMode = mode;
+
+    $("showOriginalBtn").classList.toggle(
+      "active",
+      mode === "original"
+    );
+
+    $("showEnhancedBtn").classList.toggle(
+      "active",
+      mode === "enhanced"
+    );
+
+    $("showFinalBtn").classList.toggle(
+      "active",
+      mode === "final"
+    );
+
+    render();
+  }
+
+  $("showOriginalBtn").addEventListener("click", () => {
+    setPreview("original");
+  });
+
+  $("showEnhancedBtn").addEventListener("click", () => {
+    setPreview("enhanced");
+  });
+
+  $("showFinalBtn").addEventListener("click", () => {
+    setPreview("final");
+  });
+
+  // ---------------------------------------------------------
+  // MASK CONTROLS
+  // ---------------------------------------------------------
+
+  undoBtn.addEventListener("click", undo);
+  redoBtn.addEventListener("click", redo);
+
+  $("clearMaskBtn").addEventListener("click", clearMask);
+  $("invertBtn").addEventListener("click", invertMask);
+
+  brushSize.addEventListener("input", () => {
+    updateBrushLabels();
+    render();
+  });
+
+  feather.addEventListener("input", () => {
+    updateBrushLabels();
+    render();
+  });
+
+  showMask.addEventListener("change", render);
+  overlayOpacity.addEventListener("input", render);
+
+  // ---------------------------------------------------------
+  // EXPORT
+  // ---------------------------------------------------------
+
+  exportBtn.addEventListener("click", () => {
+    if (!originalImage || !enhancedImage) return;
+
+    try {
+      const composite = getCompositeCanvas();
+
+      downloadCanvas(
+        composite,
+        "nanosr-selective-restoration.png"
+      );
+
+    } catch (error) {
+      console.error(error);
+
+      alert(
+        "Could not composite the images. The enhanced image may be blocked by browser CORS restrictions.\n\n" +
+        error.message
+      );
+    }
+  });
+
+  exportMaskBtn.addEventListener("click", () => {
+    if (!maskCanvas) return;
+
+    downloadCanvas(
+      maskCanvas,
+      "nanosr-negative-mask.png"
+    );
+  });
+
+  // ---------------------------------------------------------
+  // INITIALIZATION
+  // ---------------------------------------------------------
+
+  window.addEventListener("resize", resizeDisplayCanvas);
+
+  updateBrushLabels();
+  resizeDisplayCanvas();
+
+  setStatus("Ready");
+</script>
+</body>
+</html>
