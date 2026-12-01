@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f5f1">
-  <meta name="description" content="A straightforward image upscaling and restoration workspace.">
-  <title>NanoSR | Image Restoration</title>
+  <meta name="description" content="An image and video upscaling and restoration workspace powered by NanoSR.">
+  <title>NanoSR | Image &amp; Video Restoration</title>
   <style>
     :root {
       color-scheme: light;
       --page: #f3f4f0;
-      --surface: #ffffff;
+      --surface: #fff;
       --surface-soft: #f8f9f6;
       --surface-muted: #eef0eb;
       --line: #dfe3dc;
@@ -64,7 +64,7 @@
     .intro-copy { min-width: 0; }
     .intro h2 { margin: 0; font-size: clamp(25px, 3vw, 32px); line-height: 1.14; letter-spacing: -.045em; font-weight: 690; }
     .intro p { max-width: 590px; margin: 8px 0 0; color: var(--muted); font-size: 13px; }
-    .intro-note { color: var(--subtle); font-size: 10px; white-space: nowrap; padding-bottom: 3px; }
+    .intro-note { color: var(--subtle); font-size: 10px; white-space: normal; padding-bottom: 3px; text-align: right; }
 
     .workspace { display: grid; grid-template-columns: 292px minmax(0, 1fr); align-items: start; gap: 18px; }
     .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
@@ -80,26 +80,31 @@
       transition: border-color .15s, background .15s;
     }
     .dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: var(--accent-soft); }
-    .dropzone.has-image { min-height: 154px; padding: 7px; }
+    .dropzone.has-media { min-height: 154px; padding: 7px; }
     .drop-icon { width: 29px; height: 29px; display: grid; place-items: center; color: var(--accent); margin-bottom: 9px; }
     .dropzone strong { font-size: 12px; font-weight: 680; }
     .dropzone small { margin-top: 5px; color: var(--muted); font-size: 10px; }
-    #sourcePreview { display: none; width: 100%; height: 138px; object-fit: contain; border-radius: 4px; background: #ecefea; }
+    #sourcePreview, #sourceVideoPreview {
+      display: none; width: 100%; height: 138px; object-fit: contain;
+      border-radius: 4px; background: #ecefea;
+    }
+    .dropzone.has-media #sourcePreview,
+    .dropzone.has-media #sourceVideoPreview { display: block; }
+    .dropzone.has-media .drop-copy { display: none; }
     .source-caption {
       display: none; position: absolute; left: 12px; right: 12px; bottom: 10px; padding: 5px 7px;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left;
       color: #fff; background: rgba(25, 32, 26, .82); border-radius: 4px; font-size: 10px;
     }
-    .dropzone.has-image #sourcePreview { display: block; }
-    .dropzone.has-image .drop-copy { display: none; }
-    .dropzone.has-image .source-caption { display: block; }
+    .dropzone.has-media .source-caption { display: block; }
     .file-input { display: none; }
 
     .button-row { display: flex; gap: 7px; margin-top: 9px; }
     .btn {
       min-height: 36px; padding: 0 11px; border: 1px solid var(--line-strong); border-radius: 6px;
       color: var(--text); background: var(--surface); font-size: 11px; font-weight: 650;
-      transition: background .12s, border-color .12s, color .12s;
+      transition: background .12s, border-color .12s, color .12s; text-decoration: none;
+      display: inline-flex; align-items: center; justify-content: center;
     }
     .btn:hover { border-color: #9eaa9f; background: var(--surface-soft); }
     .btn:active { transform: translateY(1px); }
@@ -145,7 +150,7 @@
     .status-chip .status-dot { width: 6px; height: 6px; }
     .status-chip.busy { color: var(--accent); }
     .status-chip.error { color: var(--danger); }
-    .download-group { display: flex; align-items: center; gap: 8px; }
+    .download-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .download-hint { color: var(--subtle); font-size: 9px; white-space: nowrap; }
 
     .empty-state, .processing-state { min-height: 510px; padding: 30px; display: flex; align-items: center; justify-content: center; text-align: center; }
@@ -183,6 +188,16 @@
     .info-card { padding: 11px 1px 0; margin-top: 9px; color: var(--muted); font-size: 10px; line-height: 1.55; }
     .info-card strong { color: #455046; font-weight: 680; }
 
+    .video-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .video-card { min-width: 0; padding: 10px; }
+    .video-card.is-output { border-color: #aebdae; }
+    .video-player { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #111; border-radius: 5px; }
+    .video-sync-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 9px; padding: 10px 11px; margin-bottom: 10px; }
+    .video-sync-copy { color: var(--muted); font-size: 10px; }
+    .video-sync-controls { display: flex; gap: 7px; }
+    .video-sync-status { color: var(--accent); font-size: 9px; font-weight: 650; }
+    #downloadVideoLink { white-space: nowrap; }
+
     .asset-modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: rgba(20, 27, 21, .5); }
     .asset-dialog { width: min(880px, 100%); max-height: min(84vh, 760px); overflow: auto; padding: 18px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); box-shadow: var(--shadow); }
     .asset-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; margin-bottom: 14px; }
@@ -216,7 +231,7 @@
       .topbar-inner { min-height: 58px; }
       main { padding-top: 24px; }
       .intro { align-items: flex-start; flex-direction: column; gap: 7px; margin-bottom: 17px; }
-      .intro-note { white-space: normal; }
+      .intro-note { text-align: left; }
       .workspace { grid-template-columns: 1fr; }
       .controls { position: static; }
       .empty-state, .processing-state { min-height: 330px; }
@@ -225,7 +240,7 @@
       .shell { width: calc(100% - 24px); }
       .top-status { font-size: 10px; }
       .intro h2 { font-size: 27px; }
-      .image-grid { grid-template-columns: 1fr; }
+      .image-grid, .video-grid { grid-template-columns: 1fr; }
       .image-card:last-child { grid-column: auto; }
       .image-card:last-child .image-stage, .image-stage { aspect-ratio: 4 / 3; }
       .display-top { align-items: flex-start; flex-direction: column; }
@@ -234,6 +249,7 @@
       .metrics-bar { align-items: flex-start; flex-direction: column; }
       .asset-modal { padding: 10px; }
       .asset-dialog { padding: 13px; }
+      .video-sync-bar { align-items: flex-start; flex-direction: column; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
@@ -247,40 +263,43 @@
         <div class="brand-mark" aria-hidden="true">NS</div>
         <div>
           <h1>NanoSR</h1>
-          <p>Image restoration</p>
+          <p>Image &amp; video restoration</p>
         </div>
       </div>
-      <div class="top-status" aria-live="polite"><span class="status-dot" aria-hidden="true"></span><span id="topStatus">Waiting for image</span></div>
+      <div class="top-status" aria-live="polite"><span class="status-dot" aria-hidden="true"></span><span id="topStatus">Waiting for media</span></div>
     </div>
   </header>
 
   <main class="shell">
     <section class="intro">
       <div class="intro-copy">
-        <h2>Enhance an image</h2>
-        <p>Choose an image and a model, then compare the result with a standard resize.</p>
+        <h2>Enhance an image or video</h2>
+        <p>Choose an image or video and a restoration model, then compare the result. Video playback is synchronized between the original and enhanced versions.</p>
       </div>
-      <div class="intro-note">PNG · JPG · WEBP · GIF · AVIF · BMP · up to 25 MB</div>
+      <div class="intro-note">Images · PNG · JPG · WEBP · AVIF &nbsp;|&nbsp; Videos · MP4 · MOV · WEBM · AVI · MKV</div>
     </section>
 
     <div class="workspace">
-      <aside class="panel controls" aria-label="Image and model settings">
+      <aside class="panel controls" aria-label="Media and model settings">
         <div class="panel-heading">
-          <h3>Image</h3>
+          <h3>Media</h3>
           <span class="subheading">Input</span>
         </div>
-        <div id="dropZone" class="dropzone" role="button" tabindex="0" aria-label="Choose an image or drop one here">
+
+        <div id="dropZone" class="dropzone" role="button" tabindex="0" aria-label="Choose an image or video or drop one here">
           <div class="drop-copy">
             <div class="drop-icon" aria-hidden="true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M20 16.5v2A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5v-2"/></svg>
             </div>
-            <strong>Drop an image here</strong>
+            <strong>Drop an image or video here</strong>
             <small>or click to browse</small>
           </div>
-          <img id="sourcePreview" alt="Selected image preview">
+          <img id="sourcePreview" alt="Selected image preview" hidden>
+          <video id="sourceVideoPreview" muted loop autoplay playsinline preload="metadata" hidden></video>
           <span id="sourceCaption" class="source-caption"></span>
         </div>
-        <input id="fileInput" class="file-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp">
+
+        <input id="fileInput" class="file-input" type="file" accept="image/*,video/*">
         <div class="button-row">
           <button id="browseBtn" class="btn" type="button">Browse files</button>
           <button id="sampleBtn" class="btn" type="button">Sample images</button>
@@ -310,7 +329,7 @@
         </div>
 
         <details class="advanced" id="comparisonOptions">
-          <summary>Comparison options</summary>
+          <summary>Image comparison options</summary>
           <div class="advanced-content">
             <div class="field">
               <div class="label-line"><label for="tolerance" style="margin:0">Difference threshold</label><span id="toleranceValue" class="value-pill">10</span></div>
@@ -318,7 +337,7 @@
               <div class="range-ends"><span>Show more changes</span><span>Reduce noise</span></div>
             </div>
             <div class="field">
-              <div class="label-line"><span>Resize method</span></div>
+              <div class="label-line"><span>Baseline resize method</span></div>
               <div class="segmented" role="group" aria-label="Baseline interpolation mode">
                 <button id="nearestBtn" class="active" type="button" aria-pressed="true">Nearest</button>
                 <button id="smoothBtn" type="button" aria-pressed="false">Smooth</button>
@@ -328,20 +347,21 @@
         </details>
 
         <button id="runBtn" class="btn primary run-btn" type="button" disabled>Run enhancement</button>
-        <p class="helper">Your image is sent to the hosted NanoSR model for processing. It is not processed locally.</p>
+        <p class="helper">Your media is uploaded to the hosted NanoSR Space. Video processing runs frame by frame on the server.</p>
       </aside>
 
-      <section class="display" aria-label="Image comparison results">
+      <section class="display" aria-label="Processing results">
         <div class="display-top">
           <div>
             <h3>Preview</h3>
-            <p>Compare the resized baseline, model output and pixel differences.</p>
+            <p id="displaySubtitle">Compare the model output with a standard image resize.</p>
           </div>
           <div class="display-actions">
-            <span id="statusChip" class="status-chip"><span class="status-dot" aria-hidden="true"></span><span id="statusText">Waiting for image</span></span>
+            <span id="statusChip" class="status-chip"><span class="status-dot" aria-hidden="true"></span><span id="statusText">Waiting for media</span></span>
             <div class="download-group">
               <span id="downloadHint" class="download-hint" hidden>Includes NanoSR watermark</span>
               <button id="downloadBtn" class="btn" type="button" hidden>Download PNG</button>
+              <a id="downloadVideoLink" class="btn" href="#" target="_blank" rel="noopener" hidden>Open / download MP4</a>
             </div>
           </div>
         </div>
@@ -351,15 +371,15 @@
             <div class="empty-icon" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
             </div>
-            <h4 id="emptyTitle">No image selected</h4>
-            <p id="emptyDescription">Add an image using the panel on the left. The comparison will appear here.</p>
+            <h4 id="emptyTitle">No media selected</h4>
+            <p id="emptyDescription">Add an image or video using the panel on the left. The result will appear here.</p>
             <button id="emptySampleBtn" class="btn" type="button">Choose a sample image</button>
           </div>
         </div>
 
         <div id="processingState" class="panel processing-state" aria-live="polite" hidden>
           <div class="spinner" aria-hidden="true"></div>
-          <h4>Processing image</h4>
+          <h4>Processing media</h4>
           <p id="processingText">Connecting to NanoSR…</p>
         </div>
 
@@ -387,19 +407,51 @@
           <p class="zoom-help">Move over any preview to zoom into the same area across all three images.</p>
           <div class="info-card"><strong>About the difference map:</strong> brighter areas show where the model output differs from a standard resize. A difference does not automatically mean an improvement.</div>
         </div>
+
+        <div id="videoResults" class="results" hidden>
+          <div class="panel metrics-bar">
+            <div class="metrics-left">
+              <strong id="videoModelUsed">NanoSR-6x</strong>
+              <span class="metrics-separator" aria-hidden="true"></span>
+              <span id="videoInputDetails">Original video</span>
+              <span class="metrics-separator" aria-hidden="true"></span>
+              <span id="videoOutputDetails">Enhanced video</span>
+            </div>
+            <div class="metrics-right"><span>Both players share a synchronized playback clock</span></div>
+          </div>
+
+          <div class="panel video-sync-bar">
+            <div class="video-sync-copy">Play, pause, seek, or change playback speed in either player. The other player follows.</div>
+            <div class="video-sync-controls">
+              <button id="playBothBtn" class="btn primary" type="button">Play both</button>
+              <button id="pauseBothBtn" class="btn" type="button">Pause both</button>
+            </div>
+            <span id="videoSyncStatus" class="video-sync-status" aria-live="polite">SYNCHRONIZED PLAYBACK</span>
+          </div>
+
+          <div class="video-grid">
+            <article class="panel video-card">
+              <div class="image-card-head"><h4>Original video</h4><span>INPUT</span></div>
+              <video id="sourceVideoPlayer" class="video-player" controls playsinline preload="metadata"></video>
+            </article>
+            <article class="panel video-card is-output">
+              <div class="image-card-head"><h4>Enhanced video</h4><span>MODEL OUTPUT</span></div>
+              <video id="outputVideoPlayer" class="video-player" controls playsinline preload="metadata"></video>
+            </article>
+          </div>
+
+          <div class="info-card"><strong>Video comparison:</strong> both videos play, pause, seek, and change playback speed together. The original player is muted to avoid hearing the same audio twice; the enhanced video supplies the audio.</div>
+        </div>
       </section>
     </div>
   </main>
 
-  <footer><div class="shell footer-inner"><span>NanoSR</span><span>Image restoration workspace</span></div></footer>
+  <footer><div class="shell footer-inner"><span>NanoSR</span><span>Image &amp; video restoration workspace</span></div></footer>
 
   <div id="assetModal" class="asset-modal" hidden>
     <section class="asset-dialog" role="dialog" aria-modal="true" aria-labelledby="assetDialogTitle">
       <div class="asset-dialog-head">
-        <div>
-          <h3 id="assetDialogTitle">Sample images</h3>
-          <p>Choose an image from the project repository.</p>
-        </div>
+        <div><h3 id="assetDialogTitle">Sample images</h3><p>Choose an image from the project repository.</p></div>
         <button id="closeAssetModal" class="btn subtle" type="button" aria-label="Close image picker">Close</button>
       </div>
       <input id="assetSearch" class="asset-search" type="search" placeholder="Filter sample images…" aria-label="Filter sample images" disabled>
@@ -411,35 +463,54 @@
   <script type="module">
     import { Client } from "https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js";
 
+    // ======================================================================
+    // Configuration
+    // ======================================================================
     const SPACE_ID = "FlameF0X/NanoSR-6x";
-    const API_NAME = "/process_image";
+    const IMAGE_API = "/process_image";
+    const VIDEO_API = "/process_video";
+
     const REPO_CONTENTS_API = "https://api.github.com/repos/FlameF0X/FlameF0X.github.io/contents/";
     const REPO_ASSET_RAW = "https://raw.githubusercontent.com/FlameF0X/FlameF0X.github.io/main/assets/";
-    //const REPO_LOGO_URL = `${REPO_ASSET_RAW}logo.png`;
+    const REPO_LOGO_URL = `${REPO_ASSET_RAW}logo.png`;
+
     const MODEL_SR = "NanoSR-6x (6x super-resolution)";
     const MODEL_RESTORE_1 = "Nano-RestoreNet (denoise / upscale / enhance)";
     const MODEL_RESTORE_2 = "Nano-RestoreNet-2 (denoise / upscale / enhance)";
     const RESTORE_MODELS = new Set([MODEL_RESTORE_1, MODEL_RESTORE_2]);
 
+    const MAX_IMAGE_SIZE = 25 * 1024 * 1024;
+    const MAX_VIDEO_SIZE = 500 * 1024 * 1024;
+
+    // ======================================================================
+    // DOM references
+    // ======================================================================
     const $ = (id) => document.getElementById(id);
     const ui = {
       dropZone: $("dropZone"), fileInput: $("fileInput"), browseBtn: $("browseBtn"), sampleBtn: $("sampleBtn"),
-      emptySampleBtn: $("emptySampleBtn"), sourcePreview: $("sourcePreview"), sourceCaption: $("sourceCaption"),
-      assetModal: $("assetModal"), assetGrid: $("assetGrid"), assetSearch: $("assetSearch"), closeAssetModal: $("closeAssetModal"),
-      modelSelect: $("modelSelect"), taskSelect: $("taskSelect"), tolerance: $("tolerance"), toleranceValue: $("toleranceValue"),
-      nearestBtn: $("nearestBtn"), smoothBtn: $("smoothBtn"), runBtn: $("runBtn"), topStatus: $("topStatus"),
-      statusChip: $("statusChip"), statusText: $("statusText"), emptyState: $("emptyState"), emptyTitle: $("emptyTitle"),
-      emptyDescription: $("emptyDescription"), processingState: $("processingState"), processingText: $("processingText"),
-      results: $("results"), staleNotice: $("staleNotice"), modelUsed: $("modelUsed"), resolutionValue: $("resolutionValue"),
-      baselineImage: $("baselineImage"), outputImage: $("outputImage"), deltaImage: $("deltaImage"),
-      baselineLabel: $("baselineLabel"), outputLabel: $("outputLabel"), deltaNote: $("deltaNote"),
-      downloadBtn: $("downloadBtn"), downloadHint: $("downloadHint"), toastWrap: $("toastWrap")
+      emptySampleBtn: $("emptySampleBtn"), sourcePreview: $("sourcePreview"), sourceVideoPreview: $("sourceVideoPreview"),
+      sourceCaption: $("sourceCaption"), assetModal: $("assetModal"), assetGrid: $("assetGrid"), assetSearch: $("assetSearch"),
+      closeAssetModal: $("closeAssetModal"), modelSelect: $("modelSelect"), taskSelect: $("taskSelect"),
+      tolerance: $("tolerance"), toleranceValue: $("toleranceValue"), nearestBtn: $("nearestBtn"), smoothBtn: $("smoothBtn"),
+      comparisonOptions: $("comparisonOptions"), runBtn: $("runBtn"), topStatus: $("topStatus"), statusChip: $("statusChip"),
+      statusText: $("statusText"), displaySubtitle: $("displaySubtitle"), emptyState: $("emptyState"), emptyTitle: $("emptyTitle"), emptyDescription: $("emptyDescription"),
+      processingState: $("processingState"), processingText: $("processingText"), results: $("results"), videoResults: $("videoResults"),
+      staleNotice: $("staleNotice"), modelUsed: $("modelUsed"), resolutionValue: $("resolutionValue"), baselineImage: $("baselineImage"),
+      outputImage: $("outputImage"), deltaImage: $("deltaImage"), baselineLabel: $("baselineLabel"), outputLabel: $("outputLabel"),
+      deltaNote: $("deltaNote"), downloadBtn: $("downloadBtn"), downloadHint: $("downloadHint"), downloadVideoLink: $("downloadVideoLink"),
+      sourceVideoPlayer: $("sourceVideoPlayer"), outputVideoPlayer: $("outputVideoPlayer"), videoModelUsed: $("videoModelUsed"),
+      videoInputDetails: $("videoInputDetails"), videoOutputDetails: $("videoOutputDetails"), playBothBtn: $("playBothBtn"),
+      pauseBothBtn: $("pauseBothBtn"), videoSyncStatus: $("videoSyncStatus"), toastWrap: $("toastWrap")
     };
 
+    // ======================================================================
+    // State
+    // ======================================================================
     const state = {
       sourceFile: null,
       sourceUrl: null,
       sourceName: "",
+      sourceKind: null,
       outputUrl: null,
       model: MODEL_SR,
       task: "denoise",
@@ -454,6 +525,19 @@
       completedTask: "denoise"
     };
 
+    // The last player directly controlled by the user is the playback clock.
+    // Programmatic play/seek changes are tracked so the two players do not
+    // repeatedly trigger each other's synchronization handlers.
+    const videoSync = {
+      master: ui.sourceVideoPlayer,
+      programmaticPlay: new WeakSet(),
+      expectedSeek: new WeakMap(),
+      syncingRate: false
+    };
+
+    // ======================================================================
+    // Notifications and UI state
+    // ======================================================================
     function toast(message, type = "info") {
       const node = document.createElement("div");
       node.className = `toast ${type}`;
@@ -464,9 +548,17 @@
 
     function updateRunButton() {
       ui.runBtn.disabled = !state.sourceFile || state.running;
-      ui.runBtn.textContent = state.running ? "Processing…" : state.outputUrl ? "Run again" : "Run enhancement";
+      if (state.running) {
+        ui.runBtn.textContent = "Processing…";
+      } else if (state.sourceKind === "video") {
+        ui.runBtn.textContent = state.outputUrl ? "Process video again" : "Process video";
+      } else {
+        ui.runBtn.textContent = state.outputUrl ? "Run again" : "Run enhancement";
+      }
       ui.modelSelect.disabled = state.running;
       ui.taskSelect.disabled = state.running || !RESTORE_MODELS.has(state.model);
+      ui.browseBtn.disabled = state.running;
+      ui.sampleBtn.disabled = state.running;
     }
 
     function setStatus(message, mode = "ready") {
@@ -480,23 +572,27 @@
     }
 
     function showView(view) {
+      const isImageResults = view === "results";
+      const isVideoResults = view === "videoResults";
       ui.emptyState.hidden = view !== "empty";
       ui.processingState.hidden = view !== "processing";
-      ui.results.hidden = view !== "results";
-      const canDownload = view === "results" && Boolean(state.outputUrl) && !state.dirty;
-      ui.downloadBtn.hidden = !canDownload;
-      ui.downloadHint.hidden = !canDownload;
+      ui.results.hidden = !isImageResults;
+      ui.videoResults.hidden = !isVideoResults;
+      const canDownloadImage = isImageResults && Boolean(state.outputUrl) && !state.dirty;
+      const canDownloadVideo = isVideoResults && Boolean(state.outputUrl) && !state.dirty;
+      ui.downloadBtn.hidden = !canDownloadImage;
+      ui.downloadHint.hidden = !canDownloadImage;
+      ui.downloadVideoLink.hidden = !canDownloadVideo;
     }
 
     function syncControls() {
       state.model = ui.modelSelect.value;
       state.task = ui.taskSelect.value;
-      const restore = RESTORE_MODELS.has(state.model);
+      const isRestore = RESTORE_MODELS.has(state.model);
       const displayName = state.model.split(" (")[0];
-      ui.taskSelect.disabled = !restore || state.running;
-      // Keep the label tied to the visible result until a new run completes.
+      ui.taskSelect.disabled = !isRestore || state.running;
       if (!state.outputUrl) {
-        ui.outputLabel.textContent = restore ? `${displayName} · ${state.task}` : "NANOSR 6×";
+        ui.outputLabel.textContent = isRestore ? `${displayName} · ${state.task}` : "NANOSR 6×";
       }
       updateRunButton();
     }
@@ -507,28 +603,24 @@
         ui.staleNotice.hidden = false;
         ui.downloadBtn.hidden = true;
         ui.downloadHint.hidden = true;
+        ui.downloadVideoLink.hidden = true;
         setStatus("Settings changed");
       } else if (state.sourceFile) {
-        setStatus("Ready to run");
+        setStatus(state.sourceKind === "video" ? "Video ready" : "Image ready");
       }
       updateRunButton();
     }
 
-    function setInterpolation(mode) {
-      state.interpolation = mode;
-      const nearest = mode === "pixelated";
-      ui.nearestBtn.classList.toggle("active", nearest);
-      ui.smoothBtn.classList.toggle("active", !nearest);
-      ui.nearestBtn.setAttribute("aria-pressed", String(nearest));
-      ui.smoothBtn.setAttribute("aria-pressed", String(!nearest));
-      ui.baselineLabel.textContent = nearest ? "NEAREST" : "SMOOTH";
-      if (state.outputUrl && state.sourceUrl) renderComparison(state.sourceUrl, state.outputUrl);
-    }
-
-    function updateSourcePreview(url, name) {
-      ui.sourcePreview.src = url;
-      ui.sourceCaption.textContent = name;
-      ui.dropZone.classList.add("has-image");
+    // ======================================================================
+    // Media loading
+    // ======================================================================
+    function getMediaKind(file) {
+      const name = file.name.toLowerCase();
+      const imageExtensions = /\.(png|jpe?g|webp|gif|bmp|avif|tiff?)$/i;
+      const videoExtensions = /\.(mp4|mov|webm|avi|mkv|m4v|mpeg|mpg|3gp)$/i;
+      if (file.type.startsWith("image/") || imageExtensions.test(name)) return "image";
+      if (file.type.startsWith("video/") || videoExtensions.test(name)) return "video";
+      return null;
     }
 
     function readFileAsDataURL(file) {
@@ -550,36 +642,95 @@
       });
     }
 
+    function clearVideoElement(video) {
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+    }
+
     async function loadSourceFile(file) {
-      if (!file || !file.type.startsWith("image/")) {
-        toast("Choose a valid image file.", "error");
+      if (!file) return;
+      const kind = getMediaKind(file);
+      if (!kind) {
+        toast("Choose a supported image or video file.", "error");
         return;
       }
-      if (file.size > 25 * 1024 * 1024) {
-        toast("This file is larger than 25 MB. Choose a smaller image.", "error");
+
+      const maxSize = kind === "video" ? MAX_VIDEO_SIZE : MAX_IMAGE_SIZE;
+      if (file.size > maxSize) {
+        toast(kind === "video" ? "This video exceeds the 500 MB frontend limit. The hosting provider may impose a lower limit." : "This image exceeds the 25 MB frontend limit.", "error");
         return;
       }
+
+      let newSourceUrl = null;
       try {
-        const dataUrl = await readFileAsDataURL(file);
-        await loadImage(dataUrl);
+        if (kind === "image") {
+          newSourceUrl = await readFileAsDataURL(file);
+          await loadImage(newSourceUrl);
+        } else {
+          newSourceUrl = URL.createObjectURL(file);
+        }
+
         state.revision += 1;
+        const previousUrl = state.sourceUrl;
+
+        clearVideoElement(ui.sourceVideoPreview);
+        clearVideoElement(ui.sourceVideoPlayer);
+        clearVideoElement(ui.outputVideoPlayer);
+
+        if (previousUrl && previousUrl.startsWith("blob:")) URL.revokeObjectURL(previousUrl);
+        if (state.outputUrl && state.outputUrl.startsWith("blob:")) URL.revokeObjectURL(state.outputUrl);
+
         state.sourceFile = file;
-        state.sourceUrl = dataUrl;
-        state.sourceName = file.name || "image";
+        state.sourceUrl = newSourceUrl;
+        state.sourceName = file.name || "media";
+        state.sourceKind = kind;
         state.outputUrl = null;
         state.dirty = false;
-        updateSourcePreview(dataUrl, state.sourceName);
-        ui.emptyTitle.textContent = "Ready to enhance";
-        ui.emptyDescription.textContent = "Your image is loaded. Choose a model, then run enhancement when you're ready.";
+
+        ui.sourcePreview.hidden = kind !== "image";
+        if (kind === "image") ui.sourcePreview.src = newSourceUrl;
+        else ui.sourcePreview.removeAttribute("src");
+
+        ui.sourceVideoPreview.hidden = kind !== "video";
+        if (kind === "video") {
+          ui.sourceVideoPreview.src = newSourceUrl;
+          ui.sourceVideoPreview.load();
+          ui.sourceVideoPreview.play().catch(() => {});
+        }
+
+        ui.sourceCaption.textContent = file.name;
+        ui.dropZone.classList.add("has-media");
+        ui.comparisonOptions.hidden = kind !== "image";
+        ui.displaySubtitle.textContent = kind === "video"
+          ? "Compare the original and enhanced videos with synchronized playback."
+          : "Compare the resized baseline, model output and pixel differences.";
+
+        ui.emptyTitle.textContent = kind === "video" ? "Video ready to process" : "Ready to enhance";
+        ui.emptyDescription.textContent = kind === "video"
+          ? "Your video is loaded. Select a model and process it."
+          : "Your image is loaded. Choose a model, then run enhancement when you're ready.";
         ui.emptySampleBtn.textContent = "Choose another sample";
         ui.staleNotice.hidden = true;
+        ui.downloadBtn.hidden = true;
+        ui.downloadHint.hidden = true;
+        ui.downloadVideoLink.hidden = true;
+
+        ui.videoInputDetails.textContent = "Original video";
+        ui.videoOutputDetails.textContent = "Enhanced video";
+        ui.videoSyncStatus.textContent = "SYNCHRONIZED PLAYBACK";
+
         showView("empty");
-        setStatus("Image ready");
+        setStatus(kind === "video" ? "Video ready" : "Image ready");
       } catch (error) {
-        toast(error.message || "Could not read this image.", "error");
+        if (newSourceUrl && newSourceUrl.startsWith("blob:")) URL.revokeObjectURL(newSourceUrl);
+        toast(error.message || "Could not load this file.", "error");
       }
     }
 
+    // ======================================================================
+    // Repository sample image browser
+    // ======================================================================
     async function getRepositoryAssets() {
       if (state.repositoryAssets) return state.repositoryAssets;
       const directories = ["assets"];
@@ -613,12 +764,13 @@
           }
         }
       }
+
       state.repositoryAssets = discovered.sort((a, b) => a.name.localeCompare(b.name));
       return state.repositoryAssets;
     }
 
     function renderAssetGrid(filter = "") {
-      const assets = (state.repositoryAssets || []).filter((asset) => asset.name.toLowerCase().includes(filter.trim().toLowerCase()));
+      const assets = (state.repositoryAssets || []).filter(asset => asset.name.toLowerCase().includes(filter.trim().toLowerCase()));
       ui.assetGrid.replaceChildren();
       if (!assets.length) {
         ui.assetGrid.append(Object.assign(document.createElement("div"), {
@@ -648,7 +800,9 @@
       ui.assetModal.hidden = false;
       ui.assetSearch.value = "";
       ui.assetSearch.disabled = true;
-      ui.assetGrid.replaceChildren(Object.assign(document.createElement("div"), { className: "asset-message", textContent: "Loading sample images…" }));
+      ui.assetGrid.replaceChildren(Object.assign(document.createElement("div"), {
+        className: "asset-message", textContent: "Loading sample images…"
+      }));
       ui.closeAssetModal.focus();
       try {
         await getRepositoryAssets();
@@ -681,9 +835,12 @@
       }
     }
 
+    // ======================================================================
+    // Gradio client and output URL handling
+    // ======================================================================
     function getClient() {
       if (!state.clientPromise) {
-        state.clientPromise = Client.connect(SPACE_ID).catch((error) => {
+        state.clientPromise = Client.connect(SPACE_ID).catch(error => {
           state.clientPromise = null;
           throw error;
         });
@@ -691,57 +848,303 @@
       return state.clientPromise;
     }
 
-    function requestRun() {
-      if (!state.sourceFile || state.running) return;
-      runEnhancement();
+    function findFileUrl(value, depth = 0) {
+      if (depth > 4 || value == null) return null;
+      if (typeof value === "string") {
+        return /^(https?:\/\/|blob:|data:)/i.test(value) ? value : null;
+      }
+      if (Array.isArray(value)) {
+        for (const item of value) {
+          const found = findFileUrl(item, depth + 1);
+          if (found) return found;
+        }
+        return null;
+      }
+      if (typeof value === "object") {
+        // Gradio Video outputs can wrap the FileData object in a `video` key.
+        for (const key of ["url", "video", "path", "data", "file"]) {
+          if (value[key] != null) {
+            const found = findFileUrl(value[key], depth + 1);
+            if (found) return found;
+          }
+        }
+      }
+      return null;
     }
 
+    function getOutputFileUrl(output) {
+      const url = findFileUrl(output);
+      if (!url) {
+        console.error("Unexpected Gradio output:", output);
+        throw new Error("The model returned a file without an accessible URL. Check the Gradio Space output format.");
+      }
+      return url;
+    }
+
+    // ======================================================================
+    // Video playback synchronization
+    // ======================================================================
+    function getOtherVideo(video) {
+      return video === ui.sourceVideoPlayer ? ui.outputVideoPlayer : ui.sourceVideoPlayer;
+    }
+
+    function safeSetVideoTime(video, time) {
+      if (!Number.isFinite(time) || video.readyState < 1) return;
+      const maxTime = Number.isFinite(video.duration) ? Math.max(0, video.duration - 0.04) : time;
+      const targetTime = Math.max(0, Math.min(time, maxTime));
+      if (Math.abs(video.currentTime - targetTime) < 0.08) return;
+      videoSync.expectedSeek.set(video, targetTime);
+      try {
+        video.currentTime = targetTime;
+      } catch (error) {
+        videoSync.expectedSeek.delete(video);
+      }
+    }
+
+    function setBothVideoTimes(time) {
+      safeSetVideoTime(ui.sourceVideoPlayer, time);
+      safeSetVideoTime(ui.outputVideoPlayer, time);
+    }
+
+    async function playBothFrom(master) {
+      if (ui.sourceVideoPlayer.readyState < 1 || ui.outputVideoPlayer.readyState < 1) {
+        ui.videoSyncStatus.textContent = "LOADING VIDEO METADATA…";
+        return;
+      }
+      videoSync.master = master;
+      const other = getOtherVideo(master);
+      safeSetVideoTime(other, master.currentTime);
+      other.playbackRate = master.playbackRate;
+      if (other.paused) {
+        videoSync.programmaticPlay.add(other);
+        try {
+          await other.play();
+        } catch (error) {
+          videoSync.programmaticPlay.delete(other);
+          ui.videoSyncStatus.textContent = "PRESS PLAY TO START BOTH VIDEOS";
+          toast("The browser blocked synchronized playback. Press play again or interact with the page first.", "error");
+          return;
+        }
+      }
+      ui.videoSyncStatus.textContent = "PLAYING IN SYNC";
+    }
+
+    function pauseBoth() {
+      ui.sourceVideoPlayer.pause();
+      ui.outputVideoPlayer.pause();
+      ui.videoSyncStatus.textContent = "PAUSED · SYNCHRONIZED";
+    }
+
+    function installVideoSynchronization() {
+      const videos = [ui.sourceVideoPlayer, ui.outputVideoPlayer];
+
+      for (const video of videos) {
+        const other = getOtherVideo(video);
+
+        video.addEventListener("play", () => {
+          // Ignore play events caused by the other player's synchronized play.
+          if (videoSync.programmaticPlay.has(video)) {
+            videoSync.programmaticPlay.delete(video);
+            return;
+          }
+          videoSync.master = video;
+          playBothFrom(video);
+        });
+
+        video.addEventListener("pause", () => {
+          if (!other.paused) other.pause();
+          if (ui.videoResults.hidden === false) ui.videoSyncStatus.textContent = "PAUSED · SYNCHRONIZED";
+        });
+
+        video.addEventListener("seeking", () => {
+          const expected = videoSync.expectedSeek.get(video);
+          if (expected !== undefined && Math.abs(video.currentTime - expected) < 0.2) {
+            videoSync.expectedSeek.delete(video);
+            return;
+          }
+          videoSync.master = video;
+          safeSetVideoTime(other, video.currentTime);
+          ui.videoSyncStatus.textContent = "SEEKING · SYNCHRONIZED";
+        });
+
+        video.addEventListener("ratechange", () => {
+          if (videoSync.syncingRate) return;
+          if (Math.abs(other.playbackRate - video.playbackRate) > 0.001) {
+            videoSync.syncingRate = true;
+            other.playbackRate = video.playbackRate;
+            videoSync.syncingRate = false;
+          }
+        });
+
+        video.addEventListener("timeupdate", () => {
+          // One active clock corrects accumulated drift in the follower.
+          if (video !== videoSync.master || other.paused || video.paused) return;
+          if (Math.abs(other.currentTime - video.currentTime) > 0.28) {
+            safeSetVideoTime(other, video.currentTime);
+          }
+        });
+
+        video.addEventListener("ended", () => {
+          if (!other.paused) other.pause();
+          ui.videoSyncStatus.textContent = "PLAYBACK ENDED";
+        });
+      }
+    }
+
+    function startBothFromButton() {
+      const master = videoSync.master || ui.sourceVideoPlayer;
+      playBothFrom(master);
+    }
+
+    // ======================================================================
+    // Video metadata and presentation
+    // ======================================================================
+    function formatDuration(seconds) {
+      if (!Number.isFinite(seconds)) return "";
+      const minutes = Math.floor(seconds / 60);
+      const remaining = Math.floor(seconds % 60);
+      return `${minutes}:${String(remaining).padStart(2, "0")}`;
+    }
+
+    function getVideoDetails(video) {
+      if (!video.videoWidth || !video.videoHeight) return "Video metadata loading";
+      const dimensions = `${video.videoWidth.toLocaleString()} × ${video.videoHeight.toLocaleString()} px`;
+      const duration = formatDuration(video.duration);
+      return duration ? `${dimensions} · ${duration}` : dimensions;
+    }
+
+    function updateVideoDetails() {
+      ui.videoInputDetails.textContent = `Input: ${getVideoDetails(ui.sourceVideoPlayer)}`;
+      ui.videoOutputDetails.textContent = `Output: ${getVideoDetails(ui.outputVideoPlayer)}`;
+      // Once both metadata records are available, begin from the same frame.
+      if (ui.sourceVideoPlayer.readyState >= 1 && ui.outputVideoPlayer.readyState >= 1) {
+        if (ui.sourceVideoPlayer.paused && ui.outputVideoPlayer.paused) {
+          setBothVideoTimes(0);
+        }
+        ui.videoSyncStatus.textContent = "READY · SYNCHRONIZED PLAYBACK";
+      }
+    }
+
+    // ======================================================================
+    // Main inference: selects the correct API by media type
+    // ======================================================================
     async function runEnhancement() {
       if (state.running || !state.sourceFile) return;
+
       state.running = true;
       const revision = state.revision;
       const file = state.sourceFile;
       const sourceUrl = state.sourceUrl;
+      const sourceKind = state.sourceKind;
       const model = state.model;
       const task = state.task;
+
       showView("processing");
-      setStatus("Connecting to NanoSR…", "busy");
-      ui.processingText.textContent = `Sending ${file.name || "image"} to the hosted model…`;
+      setStatus(sourceKind === "video" ? "Uploading video…" : "Connecting to NanoSR…", "busy");
+      ui.processingText.textContent = sourceKind === "video"
+        ? `Uploading ${file.name} and processing its frames…`
+        : `Sending ${file.name} to the hosted image model…`;
       updateRunButton();
 
       try {
         const client = await getClient();
         if (revision !== state.revision) return;
-        const result = await client.predict(API_NAME, {
-          input_img: file,
-          model_choice: model,
-          task
-        });
-        if (revision !== state.revision) return;
-        const output = result?.data?.[0];
-        const outputUrl = typeof output === "string" ? output : output?.url;
-        if (!outputUrl) throw new Error("The model returned no output image.");
 
+        let result;
+        if (sourceKind === "image") {
+          result = await client.predict(IMAGE_API, {
+            input_img: file,
+            model_choice: model,
+            task
+          });
+        } else if (sourceKind === "video") {
+          result = await client.predict(VIDEO_API, {
+            input_video: file,
+            model_choice: model,
+            task
+          });
+        } else {
+          throw new Error("Unsupported media type.");
+        }
+
+        if (revision !== state.revision) return;
+        const outputUrl = getOutputFileUrl(result?.data?.[0]);
         state.outputUrl = outputUrl;
-        ui.processingText.textContent = "Preparing the comparison…";
-        await renderComparison(sourceUrl, outputUrl);
-        if (revision !== state.revision) return;
 
-        state.dirty = false;
+        const displayName = model.split(" (")[0];
         state.completedModel = model;
         state.completedTask = task;
-        const displayName = model.split(" (")[0];
-        ui.modelUsed.textContent = RESTORE_MODELS.has(model) ? `${displayName} · ${task}` : "NanoSR-6x · 6× upscale";
-        ui.outputLabel.textContent = RESTORE_MODELS.has(model) ? `${displayName} · ${task}` : "NANOSR 6×";
+        state.dirty = false;
         ui.staleNotice.hidden = true;
-        showView("results");
+
+        if (sourceKind === "image") {
+          ui.processingText.textContent = "Preparing the image comparison…";
+          await renderComparison(sourceUrl, outputUrl);
+          if (revision !== state.revision) return;
+
+          ui.modelUsed.textContent = RESTORE_MODELS.has(model)
+            ? `${displayName} · ${task}`
+            : "NanoSR-6x · 6× upscale";
+          ui.outputLabel.textContent = RESTORE_MODELS.has(model)
+            ? `${displayName} · ${task}`
+            : "NANOSR 6×";
+
+          showView("results");
+        } else {
+          ui.processingText.textContent = "Loading the original and enhanced videos…";
+
+          clearVideoElement(ui.sourceVideoPlayer);
+          clearVideoElement(ui.outputVideoPlayer);
+
+          ui.sourceVideoPlayer.src = sourceUrl;
+          ui.outputVideoPlayer.src = outputUrl;
+
+          // Avoid hearing the same soundtrack twice. The processed video is
+          // the audio source; the original video remains muted.
+          ui.sourceVideoPlayer.muted = true;
+          ui.sourceVideoPlayer.defaultMuted = true;
+          ui.sourceVideoPlayer.setAttribute("muted", "");
+          ui.outputVideoPlayer.muted = false;
+          ui.outputVideoPlayer.removeAttribute("muted");
+
+          ui.sourceVideoPlayer.playbackRate = 1;
+          ui.outputVideoPlayer.playbackRate = 1;
+          videoSync.master = ui.sourceVideoPlayer;
+
+          ui.sourceVideoPlayer.load();
+          ui.outputVideoPlayer.load();
+
+          ui.sourceVideoPlayer.onloadedmetadata = updateVideoDetails;
+          ui.outputVideoPlayer.onloadedmetadata = updateVideoDetails;
+          ui.sourceVideoPlayer.onerror = () => {
+            ui.videoSyncStatus.textContent = "ORIGINAL VIDEO COULD NOT BE PLAYED";
+          };
+          ui.outputVideoPlayer.onerror = () => {
+            ui.videoSyncStatus.textContent = "PROCESSED VIDEO COULD NOT BE PLAYED";
+          };
+
+          ui.videoModelUsed.textContent = RESTORE_MODELS.has(model)
+            ? `${displayName} · ${task}`
+            : "NanoSR-6x · 6× upscale";
+
+          const safeName = (state.sourceName || "video")
+            .replace(/\.[^.]+$/, "")
+            .replace(/[^a-z0-9_-]+/gi, "-")
+            .replace(/^-|-$/g, "") || "video";
+
+          ui.downloadVideoLink.href = outputUrl;
+          ui.downloadVideoLink.download = `${safeName}-nanosr.mp4`;
+          ui.videoSyncStatus.textContent = "READY · SYNCHRONIZED PLAYBACK";
+          showView("videoResults");
+        }
+
         setStatus("Complete");
-        toast("Enhancement complete.", "success");
+        toast(sourceKind === "video" ? "Video processing complete." : "Image enhancement complete.", "success");
       } catch (error) {
         if (revision !== state.revision) return;
         console.error("NanoSR request failed:", error);
         ui.emptyTitle.textContent = "Processing failed";
-        ui.emptyDescription.textContent = "Your source image is still loaded. Check the connection or try again.";
+        ui.emptyDescription.textContent = "Your original media is still loaded. Check the connection or try again.";
         ui.emptySampleBtn.textContent = "Choose another sample";
         showView("empty");
         setStatus("Processing failed", "error");
@@ -749,19 +1152,21 @@
       } finally {
         state.running = false;
         updateRunButton();
-        if (revision !== state.revision) {
-          ui.emptyTitle.textContent = "Ready to enhance";
-          ui.emptyDescription.textContent = "Your image is loaded. Choose a model, then run enhancement when you're ready.";
+        if (revision !== state.revision && state.sourceFile) {
           showView("empty");
-          setStatus("Image ready");
+          setStatus(state.sourceKind === "video" ? "Video ready" : "Image ready");
         }
       }
     }
 
+    // ======================================================================
+    // Image comparison
+    // ======================================================================
     async function renderComparison(sourceUrl, outputUrl) {
       const [source, output] = await Promise.all([loadImage(sourceUrl), loadImage(outputUrl)]);
       const originalWidth = output.naturalWidth;
       const originalHeight = output.naturalHeight;
+
       ui.resolutionValue.textContent = `${originalWidth.toLocaleString()} × ${originalHeight.toLocaleString()} px`;
       ui.baselineImage.src = makeBaseline(source, originalWidth, originalHeight);
       ui.outputImage.src = outputUrl;
@@ -769,7 +1174,6 @@
       ui.deltaNote.style.display = "none";
       ui.deltaNote.textContent = "";
 
-      // Cap the working canvas to keep large outputs from exhausting browser memory.
       const scale = Math.min(1, Math.sqrt(12000000 / (originalWidth * originalHeight)));
       const width = Math.max(1, Math.round(originalWidth * scale));
       const height = Math.max(1, Math.round(originalHeight * scale));
@@ -808,10 +1212,11 @@
         deltaContext.putImageData(delta, 0, 0);
         ui.deltaImage.src = deltaCanvas.toDataURL("image/png");
       } catch (error) {
-        console.warn("Difference map unavailable (likely a cross-origin image):", error);
+        console.warn("Difference map unavailable (possibly cross-origin):", error);
         ui.deltaNote.textContent = "The result is visible, but this image host blocks pixel-level comparison.";
         ui.deltaNote.style.display = "block";
       }
+
       ui.baselineImage.style.imageRendering = state.interpolation === "pixelated" ? "pixelated" : "auto";
     }
 
@@ -827,11 +1232,15 @@
       return canvas.toDataURL("image/png");
     }
 
+    // ======================================================================
+    // Watermarked image download
+    // ======================================================================
     async function downloadOutput() {
-      if (!state.outputUrl || state.dirty || state.running) return;
+      if (!state.outputUrl || state.dirty || state.running || state.sourceKind !== "image") return;
       const buttonLabel = ui.downloadBtn.textContent;
       ui.downloadBtn.disabled = true;
       ui.downloadBtn.textContent = "Preparing…";
+
       try {
         const output = await loadImage(state.outputUrl);
         let logo = null;
@@ -868,7 +1277,7 @@
         context.restore();
 
         const blob = await new Promise((resolve, reject) => {
-          canvas.toBlob((result) => result ? resolve(result) : reject(new Error("Could not encode the PNG.")), "image/png");
+          canvas.toBlob(result => result ? resolve(result) : reject(new Error("Could not encode the PNG.")), "image/png");
         });
         const blobUrl = URL.createObjectURL(blob);
         const link = document.createElement("a");
@@ -882,43 +1291,42 @@
         toast("Watermarked PNG downloaded.", "success");
       } catch (error) {
         console.error("PNG export failed:", error);
-        const message = error?.message || "Could not export this image.";
-        if (message.toLowerCase().includes("taint") || message.toLowerCase().includes("cross-origin") || message.toLowerCase().includes("load")) {
-          toast("The image host blocked canvas access, so this result cannot be exported here.", "error");
-        } else {
-          toast(message, "error");
-        }
+        toast(error.message || "Could not export this image.", "error");
       } finally {
         ui.downloadBtn.disabled = false;
         ui.downloadBtn.textContent = buttonLabel;
       }
     }
 
+    // ======================================================================
+    // Event listeners
+    // ======================================================================
     ui.browseBtn.addEventListener("click", () => ui.fileInput.click());
-    ui.dropZone.addEventListener("click", (event) => {
+    ui.dropZone.addEventListener("click", event => {
       if (event.target.closest("button")) return;
       ui.fileInput.click();
     });
-    ui.dropZone.addEventListener("keydown", (event) => {
+    ui.dropZone.addEventListener("keydown", event => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
         ui.fileInput.click();
       }
     });
-    ui.fileInput.addEventListener("change", (event) => {
+    ui.fileInput.addEventListener("change", event => {
       const file = event.target.files?.[0];
       if (file) loadSourceFile(file);
       event.target.value = "";
     });
-    ["dragenter", "dragover"].forEach((name) => ui.dropZone.addEventListener(name, (event) => {
+
+    ["dragenter", "dragover"].forEach(name => ui.dropZone.addEventListener(name, event => {
       event.preventDefault();
       ui.dropZone.classList.add("dragover");
     }));
-    ["dragleave", "drop"].forEach((name) => ui.dropZone.addEventListener(name, (event) => {
+    ["dragleave", "drop"].forEach(name => ui.dropZone.addEventListener(name, event => {
       event.preventDefault();
       ui.dropZone.classList.remove("dragover");
     }));
-    ui.dropZone.addEventListener("drop", (event) => {
+    ui.dropZone.addEventListener("drop", event => {
       const file = event.dataTransfer?.files?.[0];
       if (file) loadSourceFile(file);
     });
@@ -927,10 +1335,10 @@
     ui.emptySampleBtn.addEventListener("click", openAssetPicker);
     ui.closeAssetModal.addEventListener("click", closeAssetPicker);
     ui.assetSearch.addEventListener("input", () => renderAssetGrid(ui.assetSearch.value));
-    ui.assetModal.addEventListener("click", (event) => {
+    ui.assetModal.addEventListener("click", event => {
       if (event.target === ui.assetModal) closeAssetPicker();
     });
-    document.addEventListener("keydown", (event) => {
+    document.addEventListener("keydown", event => {
       if (ui.assetModal.hidden) return;
       if (event.key === "Escape") {
         event.preventDefault();
@@ -958,34 +1366,42 @@
       syncControls();
       markSettingsChanged();
     });
-    ui.runBtn.addEventListener("click", requestRun);
+    ui.runBtn.addEventListener("click", runEnhancement);
     ui.tolerance.addEventListener("input", () => {
       ui.toleranceValue.textContent = ui.tolerance.value;
-      if (state.outputUrl && state.sourceUrl) renderComparison(state.sourceUrl, state.outputUrl);
+      if (state.sourceKind === "image" && state.outputUrl && state.sourceUrl) renderComparison(state.sourceUrl, state.outputUrl);
     });
     ui.nearestBtn.addEventListener("click", () => setInterpolation("pixelated"));
     ui.smoothBtn.addEventListener("click", () => setInterpolation("smooth"));
     ui.downloadBtn.addEventListener("click", downloadOutput);
+    ui.playBothBtn.addEventListener("click", startBothFromButton);
+    ui.pauseBothBtn.addEventListener("click", pauseBoth);
 
-    // Hovering any preview zooms all three around the same relative point.
-    document.querySelectorAll(".zoom-stage").forEach((stage) => {
-      stage.addEventListener("pointermove", (event) => {
+    // Synchronized video event wiring. The original video is muted so the
+    // enhanced video's audio is heard once, not doubled.
+    installVideoSynchronization();
+
+    // Hovering any image preview zooms all three around the same relative point.
+    document.querySelectorAll(".zoom-stage").forEach(stage => {
+      stage.addEventListener("pointermove", event => {
         if (event.pointerType === "touch") return;
         const bounds = stage.getBoundingClientRect();
         const x = Math.max(0, Math.min(100, ((event.clientX - bounds.left) / bounds.width) * 100));
         const y = Math.max(0, Math.min(100, ((event.clientY - bounds.top) / bounds.height) * 100));
-        document.querySelectorAll(".zoom-stage img").forEach((image) => {
+        document.querySelectorAll(".zoom-stage img").forEach(image => {
           image.style.transformOrigin = `${x}% ${y}%`;
           image.style.transform = "scale(2)";
         });
       });
       stage.addEventListener("pointerleave", () => {
-        document.querySelectorAll(".zoom-stage img").forEach((image) => image.style.transform = "scale(1)");
+        document.querySelectorAll(".zoom-stage img").forEach(image => image.style.transform = "scale(1)");
       });
     });
 
+    // Initial UI state.
     syncControls();
-    setStatus("Waiting for image");
+    showView("empty");
+    setStatus("Waiting for media");
   </script>
 </body>
 </html>
