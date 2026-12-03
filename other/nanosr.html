@@ -336,6 +336,13 @@
               <input id="tolerance" type="range" min="1" max="50" value="10">
               <div class="range-ends"><span>Show more changes</span><span>Reduce noise</span></div>
             </div>
+             <div class="field">
+              <div class="label-line"><span>Baseline resize method</span></div>
+              <div class="segmented" role="group" aria-label="Baseline interpolation mode">
+                <button id="nearestBtn" class="active" type="button" aria-pressed="true">Nearest</button>
+                <button id="smoothBtn" type="button" aria-pressed="false">Smooth</button>
+              </div>
+            </div>
           </div>
         </details>
 
@@ -465,7 +472,6 @@
 
     const REPO_CONTENTS_API = "https://api.github.com/repos/FlameF0X/FlameF0X.github.io/contents/";
     const REPO_ASSET_RAW = "https://raw.githubusercontent.com/FlameF0X/FlameF0X.github.io/main/assets/";
-    # const REPO_LOGO_URL = `${REPO_ASSET_RAW}logo.png`;
 
     const MODEL_SR = "NanoSR-6x (6x super-resolution)";
     const MODEL_RESTORE_1 = "Nano-RestoreNet (denoise / upscale / enhance)";
@@ -1226,6 +1232,27 @@
     }
 
     // ======================================================================
+    // Baseline interpolation mode
+    // ======================================================================
+    function setInterpolation(mode) {
+      if (state.interpolation === mode) return;
+      state.interpolation = mode;
+
+      const smooth = mode === "smooth";
+      ui.nearestBtn.classList.toggle("active", !smooth);
+      ui.smoothBtn.classList.toggle("active", smooth);
+      ui.nearestBtn.setAttribute("aria-pressed", String(!smooth));
+      ui.smoothBtn.setAttribute("aria-pressed", String(smooth));
+      ui.baselineLabel.textContent = smooth ? "SMOOTH" : "NEAREST";
+
+      // The baseline is not model output, so re-render the comparison
+      // without marking the result as stale.
+      if (state.sourceKind === "image" && state.outputUrl && state.sourceUrl) {
+        renderComparison(state.sourceUrl, state.outputUrl);
+      }
+    }
+
+    // ======================================================================
     // Watermarked image download
     // ======================================================================
     async function downloadOutput() {
@@ -1236,12 +1263,6 @@
 
       try {
         const output = await loadImage(state.outputUrl);
-        let logo = null;
-        try {
-          logo = await loadImage(REPO_LOGO_URL);
-        } catch (logoError) {
-          console.warn("NanoSR logo could not be loaded; using a text watermark instead.", logoError);
-        }
 
         const canvas = document.createElement("canvas");
         canvas.width = output.naturalWidth;
@@ -1250,23 +1271,18 @@
         if (!context) throw new Error("Could not create the export canvas.");
         context.drawImage(output, 0, 0, canvas.width, canvas.height);
 
+        // Text watermark in the bottom-right corner.
         const margin = Math.max(10, Math.round(Math.min(canvas.width, canvas.height) * 0.025));
+        const fontSize = Math.max(12, Math.round(Math.min(canvas.width, canvas.height) * 0.025));
         context.save();
         context.globalAlpha = 0.88;
-        if (logo) {
-          const logoWidth = Math.min(canvas.width * 0.12, 180);
-          const logoHeight = logoWidth * (logo.naturalHeight / logo.naturalWidth);
-          context.drawImage(logo, Math.max(0, canvas.width - logoWidth - margin), Math.max(0, canvas.height - logoHeight - margin), logoWidth, logoHeight);
-        } else {
-          const fontSize = Math.max(12, Math.round(Math.min(canvas.width, canvas.height) * 0.025));
-          context.font = `600 ${fontSize}px system-ui, sans-serif`;
-          context.textAlign = "right";
-          context.textBaseline = "bottom";
-          context.fillStyle = "#ffffff";
-          context.shadowColor = "rgba(0,0,0,.55)";
-          context.shadowBlur = Math.max(2, fontSize * .2);
-          context.fillText("NanoSR", canvas.width - margin, canvas.height - margin);
-        }
+        context.font = `600 ${fontSize}px system-ui, sans-serif`;
+        context.textAlign = "right";
+        context.textBaseline = "bottom";
+        context.fillStyle = "#ffffff";
+        context.shadowColor = "rgba(0,0,0,.55)";
+        context.shadowBlur = Math.max(2, fontSize * .2);
+        context.fillText("NanoSR", canvas.width - margin, canvas.height - margin);
         context.restore();
 
         const blob = await new Promise((resolve, reject) => {
