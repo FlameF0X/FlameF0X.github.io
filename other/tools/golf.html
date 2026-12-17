@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Code Golfer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            editor: '#1e1e1e',
+            panel: '#252526',
+            borderDark: '#333333',
+            synTag: '#98c379',
+            synKw: '#d89ce6',
+            synProp: '#7ec8e3',
+            synStr: '#e5c07b',
+            synNum: '#d19a66',
+            synPunc: '#abb2bf',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #161617;
+      color: #e2e8f0;
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #1e1e1e; }
+    ::-webkit-scrollbar-thumb { background: #3e3e42; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #55555a; }
+    .tok-tag { color: #98c379; }
+    .tok-attr { color: #7ec8e3; }
+    .tok-str { color: #e5c07b; }
+    .tok-kw { color: #d89ce6; }
+    .drop-active {
+      border-color: #d89ce6 !important;
+      background-color: rgba(216, 156, 230, 0.08) !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- Top Header -->
+  <header class="border-b border-borderDark bg-panel/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2">
+            Code Golfer
+          </h1>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnLoadDino" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-editor hover:bg-[#2d2d30] border border-borderDark text-slate-200 transition flex items-center gap-1.5">
+          Dino Example
+        </button>
+        <button id="btnLoadPortfolio" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-editor hover:bg-[#2d2d30] border border-borderDark text-slate-200 transition flex items-center gap-1.5">
+          Tailwind Page
+        </button>
+        <label class="px-3 py-1.5 rounded-lg text-xs font-medium bg-editor hover:bg-[#2d2d30] border border-borderDark text-slate-200 transition cursor-pointer flex items-center gap-1.5">
+          Drop / Open .html
+          <input id="fileInput" type="file" accept=".html,.htm,.txt" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-4 flex flex-col gap-4">
+
+    <!-- Stats Banner -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="bg-panel border border-borderDark rounded-xl p-3">
+        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-medium">Original Bytes</div>
+        <div id="statOrig" class="text-xl sm:text-2xl font-mono font-bold text-slate-100 mt-0.5">0 B</div>
+      </div>
+      <div class="bg-panel border border-borderDark rounded-xl p-3">
+        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-medium">Golfed Bytes</div>
+        <div id="statGolf" class="text-xl sm:text-2xl font-mono font-bold text-synProp mt-0.5">0 B</div>
+      </div>
+      <div class="bg-panel border border-borderDark rounded-xl p-3">
+        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-medium">Bytes Saved</div>
+        <div id="statSaved" class="text-xl sm:text-2xl font-mono font-bold text-synTag mt-0.5">0 B</div>
+      </div>
+      <div class="bg-panel border border-borderDark rounded-xl p-3 relative overflow-hidden">
+        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-medium">Reduction</div>
+        <div id="statPct" class="text-xl sm:text-2xl font-mono font-bold text-synKw mt-0.5">0%</div>
+        <div class="w-full h-1 bg-editor rounded-full mt-2 overflow-hidden">
+          <div id="statBar" class="h-full bg-gradient-to-r from-synKw to-synTag transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toggleable Golfing Passes -->
+    <section class="bg-panel border border-borderDark rounded-xl p-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+          Golfing Passes
+        </h2>
+        <div class="flex items-center gap-2 text-xs">
+          <button id="btnSafePreset" class="text-emerald-400 hover:underline">Safe Preset</button>
+          <span class="text-slate-600">|</span>
+          <button id="btnAllOn" class="text-synKw hover:underline">Enable All (Aggressive)</button>
+          <span class="text-slate-600">|</span>
+          <button id="btnAllOff" class="text-slate-400 hover:text-slate-200 hover:underline">Disable All</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+        <!-- Safe Passes (ON by default) -->
+        <label class="flex items-start gap-2 p-2 rounded-lg bg-editor/70 border border-borderDark/70 cursor-pointer hover:border-emerald-400/40 transition">
+          <input type="checkbox" id="optComments" class="mt-0.5 accent-emerald-400" checked />
+          <div>
+            <div class="font-medium text-slate-200">Remove HTML Comments</div>
+            <div class="text-[11px] text-slate-400">Strip &lt;!-- ... --&gt; safely</div>
+          </div>
+        </label>
+        <label class="flex items-start gap-2 p-2 rounded-lg bg-editor/70 border border-borderDark/70 cursor-pointer hover:border-emerald-400/40 transition">
+          <input type="checkbox" id="optBoilerplate" class="mt-0.5 accent-emerald-400" checked />
+          <div>
+            <div class="font-medium text-slate-200">Strip Boilerplate</div>
+            <div class="text-[11px] text-slate-400">Drop optional head/body/html close tags (keeps DOCTYPE)</div>
+          </div>
+        </label>
+        <label class="flex items-start gap-2 p-2 rounded-lg bg-editor/70 border border-borderDark/70 cursor-pointer hover:border-emerald-400/40 transition">
+          <input type="checkbox" id="optWhitespace" class="mt-0.5 accent-emerald-400" checked />
+          <div>
+            <div class="font-medium text-slate-200">Collapse Whitespace</div>
+            <div class="text-[11px] text-slate-400">Trim gaps between tags (skips pre/textarea)</div>
+          </div>
+        </label>
+        <label class="flex items-start gap-2 p-2 rounded-lg bg-editor/70 border border-borderDark/70 cursor-pointer hover:border-emerald-400/40 transition">
+          <input type="checkbox" id="optUnquote" class="mt-0.5 accent-emerald-400" checked />
+          <div>
+            <div class="font-medium text-slate-200">Unquote Safe Attributes</div>
+            <div class="text-[11px] text-slate-400">lang="en" → lang=en (preserves URLs &amp; multi-class)</div>
+          </div>
+        </label>
+        <label class="flex items-start gap-2 p-2 rounded-lg bg-editor/70 border border-borderDark/70 cursor-pointer hover:border-emerald-400/40 transition">
+          <input type="checkbox" id="optCssMin" class="mt-0.5 accent-emerald-400" checked />
+          <div>
+            <div class="font-medium text-slate-200">Minify Inline CSS</div>
+            <div class="text-[11px] text-slate-400">Keeps type="text/tailwindcss" &amp; @apply intact</div>
+          </div>
+        </label>
+        <label class="flex items-start gap-2 p-2 rounded-lg bg-editor/70 border border-borderDark/70 cursor-pointer hover:border-emerald-400/40 transition">
+          <input type="checkbox" id="optJsMin" class="mt-0.5 accent-emerald-400" checked />
+          <div>
+            <div class="font-medium text-slate-200">Minify Inline JS</div>
+            <div class="text-[11px] text-slate-400">Keeps external &lt;script src="..."&gt; intact</div>
+          </div>
+        </label>
+
+        <!-- Aggressive Passes (OFF by default for real-world safety) -->
+        <label class="flex items-start gap-2 p-2 rounded-lg bg-editor/70 border border-amber-500/30 cursor-pointer hover:border-amber-400/60 transition">
+          <input type="checkbox" id="optGlobalIds" class="mt-0.5 accent-amber-400" />
+          <div>
+            <div class="font-medium text-amber-200">Shorten &amp; Global IDs <span class="text-[9px] uppercase px-1 rounded bg-amber-500/20 text-amber-300">Aggr</span></div>
+            <div class="text-[11px] text-slate-400">Rename IDs (D, C…) incl. CSS &amp; anchors</div>
+          </div>
+        </label>
+        <label class="flex items-start gap-2 p-2 rounded-lg bg-editor/70 border border-amber-500/30 cursor-pointer hover:border-amber-400/60 transition">
+          <input type="checkbox" id="optJsAggr" class="mt-0.5 accent-amber-400" />
+          <div>
+            <div class="font-medium text-amber-200">Aggressive JS Golfing <span class="text-[9px] uppercase px-1 rounded bg-amber-500/20 text-amber-300">Aggr</span></div>
+            <div class="text-[11px] text-slate-400">Inline click listener, let/const→var (validated)</div>
+          </div>
+        </label>
+      </div>
+    </section>
+
+    <!-- Editors Split View -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1 min-h-[380px]">
+      <!-- Input Pane -->
+      <div id="dropZone" class="bg-panel border-2 border-dashed border-borderDark rounded-xl flex flex-col overflow-hidden transition">
+        <div class="px-3.5 py-2 border-b border-borderDark flex items-center justify-between bg-[#2b2b2e]">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-400/80"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400/80"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400/80"></span>
+            <span class="text-xs font-mono text-slate-300 ml-1">input.html</span>
+          </div>
+          <span class="text-[11px] text-slate-400">Paste or drop .html file</span>
+        </div>
+        <textarea id="inputCode" spellcheck="false" class="flex-1 w-full bg-editor text-[#abb2bf] font-mono text-xs sm:text-[13px] leading-relaxed p-4 outline-none resize-none min-h-[320px]" placeholder="Paste your HTML/CSS/JS here..."></textarea>
+      </div>
+
+      <!-- Output Pane -->
+      <div class="bg-panel border border-borderDark rounded-xl flex flex-col overflow-hidden">
+        <div class="px-3.5 py-2 border-b border-borderDark flex flex-wrap items-center justify-between gap-2 bg-[#2b2b2e]">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-mono text-synTag font-semibold">golfed.html</span>
+            <button id="toggleHighlight" class="text-[11px] px-2 py-0.5 rounded bg-editor border border-borderDark text-slate-300 hover:text-white transition">
+              Highlighted
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btnCopy" class="px-2.5 py-1 rounded-md text-xs font-medium bg-synProp/15 hover:bg-synProp/25 text-synProp border border-synProp/30 transition">
+              Copy
+            </button>
+            <button id="btnDownload" class="px-2.5 py-1 rounded-md text-xs font-medium bg-synTag/15 hover:bg-synTag/25 text-synTag border border-synTag/30 transition">
+              Download
+            </button>
+          </div>
+        </div>
+        <div class="relative flex-1 min-h-[320px] bg-editor overflow-auto">
+          <pre id="outputHighlighted" class="font-mono text-xs sm:text-[13px] leading-relaxed p-4 whitespace-pre-wrap break-all m-0"></pre>
+          <textarea id="outputRaw" readonly spellcheck="false" class="hidden w-full h-full bg-editor text-[#abb2bf] font-mono text-xs sm:text-[13px] leading-relaxed p-4 outline-none resize-none"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Panels: Techniques Log & Live Preview -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Techniques Applied Log -->
+      <div class="lg:col-span-5 bg-panel border border-borderDark rounded-xl flex flex-col overflow-hidden">
+        <div class="px-3.5 py-2.5 border-b border-borderDark bg-[#2b2b2e] flex items-center justify-between">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-200">Techniques Applied</h3>
+          <span id="logCount" class="text-[11px] font-mono text-slate-400">0 passes</span>
+        </div>
+        <div id="techniquesLog" class="p-3 space-y-2 max-h-[280px] overflow-y-auto text-xs font-mono">
+          <div class="text-slate-500">No transformations applied yet.</div>
+        </div>
+      </div>
+
+      <!-- Live Preview Sandbox -->
+      <div class="lg:col-span-7 bg-panel border border-borderDark rounded-xl flex flex-col overflow-hidden">
+        <div class="px-3.5 py-2 border-b border-borderDark bg-[#2b2b2e] flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-200">Live Preview</h3>
+          <div class="flex items-center gap-1.5">
+            <button id="prevTabOrig" class="px-2.5 py-1 rounded text-[11px] font-medium bg-editor text-slate-300 border border-borderDark hover:text-white transition">Original</button>
+            <button id="prevTabGolf" class="px-2.5 py-1 rounded text-[11px] font-medium bg-synKw/20 text-synKw border border-synKw/40 transition">Golfed</button>
+            <button id="btnRunPreview" class="px-2.5 py-1 rounded text-[11px] font-medium bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 hover:bg-emerald-500/30 transition">↻ Run</button>
+          </div>
+        </div>
+        <div class="bg-white relative h-[280px]">
+          <iframe id="previewFrame" sandbox="allow-scripts allow-modals" class="w-full h-full border-0 bg-white"></iframe>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 px-4 py-2 rounded-lg bg-[#2b2b2e] border border-synTag/50 text-synTag text-xs font-medium shadow-xl opacity-0 pointer-events-none transition-opacity duration-200">
+    Copied to clipboard!
+  </div>
+
+  <script>
+    // Example 1: Dinosaur/Cactus mini-game
+    const DINO_EXAMPLE = `<head>
+  <style>
+    div {
+      position: absolute;
+      width: 30;
+      height: 30;
+      top: 200;
+      background: black;
+    }
+  </style>
+</head>
+<body>
+  <div id="dinosaur"></div>
+  <div id="cactus"></div>
+  <script>
+    const dinosaur = document.querySelector("#dinosaur");
+    const cactus = document.querySelector("#cactus");
+    let x = 300, y = 200;
+
+    const loop = setInterval(_ => {
+      dinosaur.style.top = y;
+      cactus.style.left = x;
+      x -= 3;
+      if (x < -30) x = 300;
+      if (y < 200) y += 3;
+      if (y > 170 && x < 30) {
+        clearInterval(loop);
+        alert("GG");
+      }
+    }, 16);
+
+    document.addEventListener("click", e => {
+      if (y == 200) y = 50;
+    });
+  <\/script>
+</body>`;
+
+    // Example 2: Real-world Tailwind CDN + @apply + gtag portfolio snippet
+    const PORTFOLIO_EXAMPLE = `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>flame f0x — small language models</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"><\/script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                    colors: { bg: '#faf8f3', card: '#ffffff', ink: '#0f0f0f', line: '#ece7dd', accent: '#d9531e' }
+                }
+            }
+        }
+    <\/script>
+    <style type="text/tailwindcss">
+        body { @apply bg-bg text-ink font-sans antialiased; }
+        .pill {
+            @apply inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-line rounded-full hover:border-ink transition-colors;
+        }
+    </style>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-C2TKQFH6ZF"><\/script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-C2TKQFH6ZF');
+    <\/script>
+</head>
+<body class="min-h-screen flex items-center justify-center p-6">
+    <!-- ─── CARD ─── -->
+    <main class="w-full max-w-md bg-card border border-line rounded-2xl p-6 shadow-sm">
+        <h1 class="text-lg font-semibold tracking-tight">flame f0x</h1>
+        <p class="text-sm text-neutral-500 mt-1 mb-4">
+            small language models, chess engines, distilled reasoning.
+        </p>
+        <div class="flex flex-wrap gap-2">
+            <a href="https://github.com/FlameF0X" target="_blank" class="pill">github ↗</a>
+            <a href="https://hf.co/flamef0x" target="_blank" class="pill">huggingface ↗</a>
+        </div>
+    </main>
+</body>
+</html>`;
+
+    // DOM References
+    const els = {
+      inputCode: document.getElementById('inputCode'),
+      outputHighlighted: document.getElementById('outputHighlighted'),
+      outputRaw: document.getElementById('outputRaw'),
+      toggleHighlight: document.getElementById('toggleHighlight'),
+      statOrig: document.getElementById('statOrig'),
+      statGolf: document.getElementById('statGolf'),
+      statSaved: document.getElementById('statSaved'),
+      statPct: document.getElementById('statPct'),
+      statBar: document.getElementById('statBar'),
+      techniquesLog: document.getElementById('techniquesLog'),
+      logCount: document.getElementById('logCount'),
+      dropZone: document.getElementById('dropZone'),
+      fileInput: document.getElementById('fileInput'),
+      previewFrame: document.getElementById('previewFrame'),
+      prevTabOrig: document.getElementById('prevTabOrig'),
+      prevTabGolf: document.getElementById('prevTabGolf'),
+      btnRunPreview: document.getElementById('btnRunPreview'),
+      btnCopy: document.getElementById('btnCopy'),
+      btnDownload: document.getElementById('btnDownload'),
+      btnLoadDino: document.getElementById('btnLoadDino'),
+      btnLoadPortfolio: document.getElementById('btnLoadPortfolio'),
+      btnSafePreset: document.getElementById('btnSafePreset'),
+      btnAllOn: document.getElementById('btnAllOn'),
+      btnAllOff: document.getElementById('btnAllOff'),
+      toast: document.getElementById('toast'),
+      opts: {
+        comments: document.getElementById('optComments'),
+        boilerplate: document.getElementById('optBoilerplate'),
+        whitespace: document.getElementById('optWhitespace'),
+        unquote: document.getElementById('optUnquote'),
+        cssMin: document.getElementById('optCssMin'),
+        jsMin: document.getElementById('optJsMin'),
+        globalIds: document.getElementById('optGlobalIds'),
+        jsAggr: document.getElementById('optJsAggr'),
+      }
+    };
+
+    let currentGolfed = '';
+    let previewMode = 'golf';
+    let showHighlighted = true;
+
+    function byteLen(str) {
+      return new TextEncoder().encode(str).length;
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function highlightCode(code) {
+      let html = escapeHtml(code);
+      html = html.replace(/(&lt;\/?)([a-zA-Z0-9-]+)([\s\S]*?)(\/?&gt;)/g, (m, open, tag, attrs, close) => {
+        const styledAttrs = attrs.replace(/([a-zA-Z-]+)(=)(&quot;[^&]*&quot;|"[^"]*"|'[^']*'|[^\s&]+)/g,
+          '<span class="tok-attr">$1</span>$2<span class="tok-str">$3</span>'
+        );
+        return `${open}<span class="tok-tag">${tag}</span>${styledAttrs}${close}`;
+      });
+      return html;
+    }
+
+    // Tokenizer-aware JS minifier: protects strings, template literals, regex literals, and comments
+    function safeMinifyJS(js) {
+      const isWord = c => /[\w$]/.test(c);
+      let out = '', i = 0;
+      const n = js.length;
+      while (i < n) {
+        const c = js[i], d = js[i + 1];
+        if (c === '/' && d === '*') {
+          const e = js.indexOf('*/', i + 2);
+          i = e < 0 ? n : e + 2; out += ' '; continue;
+        }
+        if (c === '/' && d === '/') {
+          const e = js.indexOf('\n', i);
+          i = e < 0 ? n : e; continue;
+        }
+        if (c === '"' || c === "'" || c === '`') {
+          let j = i + 1;
+          while (j < n && js[j] !== c) j += js[j] === '\\' ? 2 : 1;
+          out += js.slice(i, j + 1); i = j + 1; continue;
+        }
+        if (c === '/' && !/[\w$)\]]/.test(out.trimEnd().slice(-1) || ' ')) {
+          let j = i + 1, inClass = false;
+          while (j < n) {
+            const ch = js[j];
+            if (ch === '\\') { j += 2; continue; }
+            if (ch === '[') inClass = true;
+            else if (ch === ']') inClass = false;
+            else if (ch === '/' && !inClass) break;
+            j++;
+          }
+          out += js.slice(i, j + 1); i = j + 1; continue;
+        }
+        if (/\s/.test(c)) {
+          let k = i;
+          while (k < n && /\s/.test(js[k])) k++;
+          const p = out.slice(-1), q = js[k] || '';
+          if (isWord(p) && isWord(q)) out += js.slice(i, k).includes('\n') ? '\n' : ' ';
+          else if (p && p === q && '+-'.includes(p)) out += ' ';
+          i = k; continue;
+        }
+        out += c; i++;
+      }
+      try { new Function(out); return out.trim(); }
+      catch (e) { return js.trim(); }
+    }
+
+    // Safe CSS minifier: keeps @apply and Tailwind class names intact
+    function safeMinifyCSS(css) {
+      let out = css.replace(/\/\*[\s\S]*?\*\//g, '');
+      out = out.replace(/\s*([{}:,;])\s*/g, '$1');
+      out = out.replace(/;}/g, '}');
+      out = out.replace(/(?<![\w-])black(?![\w-])/gi, '#000');
+      out = out.replace(/(?<![\w-])white(?![\w-])/gi, '#fff');
+      out = out.replace(/(?<![\w.-])0px(?![\w.])/gi, '0');
+      return out.replace(/\s+/g, ' ').trim();
+    }
+
+    function golfHTML(raw, opts) {
+      const logs = [];
+      let code = raw.replace(/\r\n/g, '\n');
+
+      const record = (name, before, after) => {
+        const diff = byteLen(before) - byteLen(after);
+        if (diff > 0) logs.push({ name, saved: diff });
+      };
+
+      // Protect <pre>, <textarea> and <code> content from whitespace changes
+      const protectedBlocks = [];
+      code = code.replace(/<(pre|textarea)\b[^>]*>[\s\S]*?<\/\1>/gi, m => {
+        const idx = protectedBlocks.push(m) - 1;
+        return `__PROTECT_TOKEN_${idx}__`;
+      });
+
+      // 1. Remove HTML comments
+      if (opts.comments) {
+        const b = code;
+        code = code.replace(/<!--[\s\S]*?-->/g, '');
+        record('Remove HTML comments', b, code);
+      }
+
+      // Extract <style> blocks (preserving attributes like type="text/tailwindcss")
+      const styleBlocks = [];
+      code = code.replace(/<style(\b[^>]*)>([\s\S]*?)<\/style>/gi, (m, attrs, css) => {
+        let outCss = css;
+        if (opts.cssMin) {
+          const b = css;
+          outCss = safeMinifyCSS(css);
+          record('Minify inline <style> (kept attributes & @apply)', b, outCss);
+        }
+        const cleanAttrs = attrs.trim() ? ' ' + attrs.trim() : '';
+        const idx = styleBlocks.push(`<style${cleanAttrs}>${outCss}</style>`) - 1;
+        return `__STYLE_TOKEN_${idx}__`;
+      });
+
+      // Extract <script> blocks. External scripts (src=...) are kept verbatim.
+      const scriptBlocks = [];
+      code = code.replace(/<script(\b[^>]*)>([\s\S]*?)<\/script>/gi, (m, attrs, js) => {
+        const hasSrc = /\bsrc\s*=/i.test(attrs);
+        const idx = scriptBlocks.push({ attrs: attrs.trim(), js, isExternal: hasSrc }) - 1;
+        return `__SCRIPT_TOKEN_${idx}__`;
+      });
+
+      // 2. Optional: Shorten IDs (HTML, inline CSS, inline JS, and anchors)
+      if (opts.globalIds) {
+        const bHtml = code;
+        const bJs = scriptBlocks.map(s => s.js).join('\n');
+        const idMap = {};
+        const pool = 'DCXYABEFGHJKLMNPQRSTUVWZ';
+        let pIdx = 0;
+
+        const idRegex = /\bid\s*=\s*["']?([a-zA-Z_][a-zA-Z0-9_-]*)["']?/gi;
+        let match;
+        while ((match = idRegex.exec(code)) !== null) {
+          const origId = match[1];
+          if (origId.length > 1 && !idMap[origId]) {
+            idMap[origId] = pIdx < pool.length ? pool[pIdx] : '_' + pIdx.toString(36);
+            pIdx++;
+          }
+        }
+
+        for (const [origId, shortId] of Object.entries(idMap)) {
+          const htmlIdRe = new RegExp(`(\\bid\\s*=\\s*["']?)${origId}(["']?)`, 'g');
+          code = code.replace(htmlIdRe, `$1${shortId}$2`);
+        }
+
+        // Keep CSS selectors and href="#..." anchors in sync with the renamed IDs
+        for (const [o, s] of Object.entries(idMap)) {
+          const re = new RegExp(`#${o}(?![\\w-])`, 'g');
+          for (let k = 0; k < styleBlocks.length; k++) {
+            styleBlocks[k] = styleBlocks[k].replace(re, `#${s}`);
+          }
+          code = code.replace(new RegExp(`href=(["'])#${o}\\1`, 'g'), `href=$1#${s}$1`);
+        }
+
+        scriptBlocks.forEach(blk => {
+          if (blk.isExternal) return;
+          for (const [origId, shortId] of Object.entries(idMap)) {
+            const qsRe = new RegExp(`(?:const|let|var)\\s+([a-zA-Z_$][\\w$]*)\\s*=\\s*document\\.(?:querySelector\\(\\s*["']#${origId}["']\\s*\\)|getElementById\\(\\s*["']${origId}["']\\s*\\))\\s*;?\\n?`, 'g');
+            let varName = origId;
+            blk.js = blk.js.replace(qsRe, (_, v) => { varName = v; return ''; });
+            const refRe = new RegExp(`\\b${varName}\\b`, 'g');
+            blk.js = blk.js.replace(refRe, shortId);
+          }
+        });
+
+        const saved = (byteLen(bHtml) - byteLen(code)) + (byteLen(bJs) - byteLen(scriptBlocks.map(s => s.js).join('\n')));
+        if (saved > 0) {
+          logs.push({ name: `Shorten IDs (${Object.entries(idMap).map(([k, v]) => `${k}→${v}`).join(', ')})`, saved });
+        }
+      }
+
+      // 3. Inline JS minification and optional aggressive golfing
+      let bodyClickAttr = '';
+      scriptBlocks.forEach(blk => {
+        if (blk.isExternal) return;
+
+        if (opts.jsAggr) {
+          const b = blk.js;
+          let attr = '';
+          let js = b.replace(/document\.addEventListener\(\s*["']click["']\s*,\s*(?:[a-zA-Z_$][\w$]*|\([^)]*\))\s*=>\s*\{([\s\S]*?)\}\s*\)\s*;?/g, (m, body) => {
+            let expr = body.trim().replace(/\s+/g, ' ');
+            const ifMatch = expr.match(/^if\s*\(([^)]+)\)\s*([a-zA-Z_$][\w$]*)\s*=\s*([^;]+);?$/);
+            if (ifMatch) {
+              const [, cond, lhs, rhs] = ifMatch;
+              expr = `${lhs}=${cond.trim()}?${rhs.trim()}:${lhs}`;
+            } else {
+              expr = expr.replace(/;\s*$/, '').replace(/;\s*/g, ',');
+            }
+            attr += ` onclick="${expr.replace(/"/g, '&quot;')}"`;
+            return '';
+          });
+          js = js.replace(/\b(const|let)\s+/g, 'var ');
+          try {
+            new Function(js);
+            blk.js = js;
+            bodyClickAttr += attr;
+          } catch (e) { /* keep original JS, skip this pass */ }
+          record('Aggressive JS golfing', b, blk.js);
+        }
+
+        if (opts.jsMin) {
+          const b = blk.js;
+          blk.js = safeMinifyJS(blk.js);
+          record('Minify inline <script>', b, blk.js);
+        }
+      });
+
+      // 4. Strip optional boilerplate (keeps DOCTYPE so standards mode is preserved)
+      if (opts.boilerplate) {
+        const b = code;
+        code = code.replace(/<\/?(?:html|head)>/gi, '');
+        code = code.replace(/<\/body>/gi, '');
+        record('Strip optional HTML boilerplate', b, code);
+      }
+
+      // Attach inlined body onclick attributes
+      if (bodyClickAttr) {
+        if (/<body[^>]*>/i.test(code)) {
+          code = code.replace(/<body([^>]*)>/i, `<body$1${bodyClickAttr}>`);
+        } else {
+          code = `<body${bodyClickAttr}>` + code;
+        }
+      }
+
+      // 5. Collapse whitespace between tags and inside tag attributes
+      if (opts.whitespace) {
+        const b = code;
+        code = code.replace(/>\s+</g, '><');
+        code = code.replace(/<([a-zA-Z0-9-]+)\s+([^>]+)>/g, (m, tag, attrs) => {
+          const cleaned = attrs.replace(/\s+/g, ' ').replace(/\s*\/\s*$/, '').trim();
+          return `<${tag} ${cleaned}>`;
+        });
+        code = code.replace(/\s+/g, ' ').trim();
+        record('Collapse whitespace between tags & attributes', b, code);
+      }
+
+      // 6. Unquote safe HTML attributes
+      if (opts.unquote) {
+        const b = code;
+        code = code.replace(/(\b[a-zA-Z-]+)=["']([a-zA-Z0-9._-]+)["']/g, '$1=$2');
+        record('Unquote safe HTML attributes', b, code);
+      }
+
+      // Reinsert preserved blocks using function callbacks so '$' patterns are not interpreted
+      scriptBlocks.forEach((blk, i) => {
+        const attrStr = blk.attrs ? ' ' + blk.attrs : '';
+        code = code.replace(`__SCRIPT_TOKEN_${i}__`, () => `<script${attrStr}>${blk.js}<\/script>`);
+      });
+
+      styleBlocks.forEach((tag, i) => {
+        code = code.replace(`__STYLE_TOKEN_${i}__`, () => tag);
+      });
+
+      protectedBlocks.forEach((blk, i) => {
+        code = code.replace(`__PROTECT_TOKEN_${i}__`, () => blk);
+      });
+
+      return { code: code.trim(), logs };
+    }
+
+    function update() {
+      const orig = els.inputCode.value;
+      const opts = {
+        comments: els.opts.comments.checked,
+        boilerplate: els.opts.boilerplate.checked,
+        whitespace: els.opts.whitespace.checked,
+        unquote: els.opts.unquote.checked,
+        cssMin: els.opts.cssMin.checked,
+        jsMin: els.opts.jsMin.checked,
+        globalIds: els.opts.globalIds.checked,
+        jsAggr: els.opts.jsAggr.checked,
+      };
+
+      const { code, logs } = golfHTML(orig, opts);
+      currentGolfed = code;
+
+      els.outputRaw.value = code;
+      els.outputHighlighted.innerHTML = highlightCode(code);
+
+      const origB = byteLen(orig);
+      const golfB = byteLen(code);
+      const savedB = Math.max(0, origB - golfB);
+      const pct = origB > 0 ? Math.round((savedB / origB) * 100) : 0;
+
+      els.statOrig.textContent = `${origB} B`;
+      els.statGolf.textContent = `${golfB} B`;
+      els.statSaved.textContent = `-${savedB} B`;
+      els.statPct.textContent = `${pct}%`;
+      els.statBar.style.width = `${pct}%`;
+
+      els.logCount.textContent = `${logs.length} pass${logs.length === 1 ? '' : 'es'}`;
+      if (logs.length === 0) {
+        els.techniquesLog.innerHTML = `<div class="text-slate-500">No savings applied with current options.</div>`;
+      } else {
+        els.techniquesLog.innerHTML = logs.map(l => `
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-editor border border-borderDark/70">
+            <span class="text-slate-300 truncate">${escapeHtml(l.name)}</span>
+            <span class="text-synTag font-semibold shrink-0">-${l.saved} B</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function runPreview() {
+      const html = previewMode === 'orig' ? els.inputCode.value : currentGolfed;
+      els.previewFrame.srcdoc = html;
+    }
+
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.remove('opacity-0');
+      setTimeout(() => els.toast.classList.add('opacity-0'), 1800);
+    }
+
+    // Event Listeners
+    els.inputCode.addEventListener('input', update);
+    Object.values(els.opts).forEach(cb => cb.addEventListener('change', () => {
+      update();
+      runPreview();
+    }));
+
+    els.btnSafePreset.addEventListener('click', () => {
+      els.opts.comments.checked = true;
+      els.opts.boilerplate.checked = true;
+      els.opts.whitespace.checked = true;
+      els.opts.unquote.checked = true;
+      els.opts.cssMin.checked = true;
+      els.opts.jsMin.checked = true;
+      els.opts.globalIds.checked = false;
+      els.opts.jsAggr.checked = false;
+      update();
+      runPreview();
+    });
+
+    els.btnAllOn.addEventListener('click', () => {
+      Object.values(els.opts).forEach(cb => cb.checked = true);
+      update();
+      runPreview();
+    });
+
+    els.btnAllOff.addEventListener('click', () => {
+      Object.values(els.opts).forEach(cb => cb.checked = false);
+      update();
+      runPreview();
+    });
+
+    els.btnLoadDino.addEventListener('click', () => {
+      els.inputCode.value = DINO_EXAMPLE;
+      els.opts.globalIds.checked = true;
+      els.opts.jsAggr.checked = true;
+      update();
+      runPreview();
+    });
+
+    els.btnLoadPortfolio.addEventListener('click', () => {
+      els.inputCode.value = PORTFOLIO_EXAMPLE;
+      els.opts.globalIds.checked = false;
+      els.opts.jsAggr.checked = false;
+      update();
+      runPreview();
+    });
+
+    els.toggleHighlight.addEventListener('click', () => {
+      showHighlighted = !showHighlighted;
+      els.outputHighlighted.classList.toggle('hidden', !showHighlighted);
+      els.outputRaw.classList.toggle('hidden', showHighlighted);
+      els.toggleHighlight.textContent = showHighlighted ? 'Highlighted' : 'Plain Text';
+    });
+
+    els.btnCopy.addEventListener('click', () => {
+      const ta = document.createElement('textarea');
+      ta.value = currentGolfed;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Golfed HTML copied!');
+    });
+
+    els.btnDownload.addEventListener('click', () => {
+      const blob = new Blob([currentGolfed], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'golfed.html';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Downloaded golfed.html');
+    });
+
+    els.prevTabOrig.addEventListener('click', () => {
+      previewMode = 'orig';
+      els.prevTabOrig.className = 'px-2.5 py-1 rounded text-[11px] font-medium bg-synKw/20 text-synKw border border-synKw/40 transition';
+      els.prevTabGolf.className = 'px-2.5 py-1 rounded text-[11px] font-medium bg-editor text-slate-300 border border-borderDark hover:text-white transition';
+      runPreview();
+    });
+
+    els.prevTabGolf.addEventListener('click', () => {
+      previewMode = 'golf';
+      els.prevTabGolf.className = 'px-2.5 py-1 rounded text-[11px] font-medium bg-synKw/20 text-synKw border border-synKw/40 transition';
+      els.prevTabOrig.className = 'px-2.5 py-1 rounded text-[11px] font-medium bg-editor text-slate-300 border border-borderDark hover:text-white transition';
+      runPreview();
+    });
+
+    els.btnRunPreview.addEventListener('click', runPreview);
+
+    ['dragenter', 'dragover'].forEach(evt => {
+      els.dropZone.addEventListener(evt, e => {
+        e.preventDefault();
+        els.dropZone.classList.add('drop-active');
+      });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      els.dropZone.addEventListener(evt, e => {
+        e.preventDefault();
+        els.dropZone.classList.remove('drop-active');
+      });
+    });
+    els.dropZone.addEventListener('drop', e => {
+      const file = e.dataTransfer.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          els.inputCode.value = ev.target.result;
+          update();
+          runPreview();
+          showToast(`Loaded ${file.name}`);
+        };
+        reader.readAsText(file);
+      }
+    });
+
+    els.fileInput.addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          els.inputCode.value = ev.target.result;
+          update();
+          runPreview();
+          showToast(`Loaded ${file.name}`);
+        };
+        reader.readAsText(file);
+      }
+    });
+
+    // Load the real-world Tailwind portfolio example by default in Safe Mode
+    window.addEventListener('DOMContentLoaded', () => {
+      els.inputCode.value = PORTFOLIO_EXAMPLE;
+      update();
+      runPreview();
+    });
+  </script>
+</body>
+</html>
